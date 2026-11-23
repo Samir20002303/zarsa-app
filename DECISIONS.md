@@ -29,6 +29,21 @@
 6. Tests avec données réalistes
 7. Corrections avant de poursuivre
 
+## Arborescence adoptée (Jour 1)
+
+- `src/app/` : routing, providers, layouts
+- `src/modules/` : un dossier par domaine métier (12 modules)
+- `src/core/` : database, services, repositories, validation, security, utils
+- `src/shared/` : components (dont ui/), hooks, types, constants, lib
+- `src/styles/` : CSS additionnels (thèmes, print)
+- `tests/` : unit, integration, e2e
+
+### Migration shadcn/ui
+- `src/components/ui/` → `src/shared/components/ui/`
+- `src/lib/utils.ts` → `src/shared/lib/utils.ts`
+- `components.json` mis à jour en conséquence
+- Imports dans `App.tsx` mis à jour
+
 ## Environnement de développement (Windows)
 
 ### ⚠️ Problème Node.js détecté le Jour 1
