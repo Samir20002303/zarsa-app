@@ -1,0 +1,8 @@
+﻿export { categoriesRepo } from './categories'
+export { productsRepo } from './products'
+export { salesRepo, saleItemsRepo } from './sales'
+export { expensesRepo, expenseCategoriesRepo } from './expenses'
+export { customersRepo, paymentsRepo } from './customers'
+export { stockMovementsRepo } from './stock'
+export { cashSessionsRepo } from './cash-sessions'
+export { settingsRepo } from './settings'

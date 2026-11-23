@@ -1,0 +1,26 @@
+﻿import type { Amount, ID, ISODate, PaymentMethod } from './common'
+
+export interface SaleItem {
+  id: ID
+  saleId: ID
+  productId: ID
+  productName: string
+  unitPrice: Amount
+  quantity: number
+  subtotal: Amount
+}
+
+export interface Sale {
+  id: ID
+  saleNumber: string
+  customerId?: ID
+  items: SaleItem[]
+  subtotal: Amount
+  discount: Amount
+  total: Amount
+  paymentMethod: PaymentMethod
+  amountReceived: Amount
+  change: Amount
+  isCredit: boolean
+  createdAt: ISODate
+}
