@@ -4,13 +4,8 @@ import { Button } from '@/shared/components/ui/button'
 import type { Currency } from '@/shared/types'
 
 const CURRENCIES: { value: Currency; label: string }[] = [
-  { value: 'XOF', label: 'FCFA (XOF)' },
-  { value: 'XAF', label: 'FCFA (XAF)' },
   { value: 'EUR', label: 'Euro (€)' },
-  { value: 'USD', label: 'Dollar ($)' },
-  { value: 'MAD', label: 'Dirham (MAD)' },
-  { value: 'DZD', label: 'Dinar (DZD)' },
-  { value: 'TND', label: 'Dinar (TND)' },
+  { value: 'FC', label: 'Franc Comorien (FC)' }
 ]
 
 interface FormData {
@@ -27,7 +22,7 @@ function buildInitialForm(settings: ReturnType<typeof useSettings>['settings']):
     shopAddress: settings?.shopAddress ?? '',
     shopPhone: settings?.shopPhone ?? '',
     shopEmail: settings?.shopEmail ?? '',
-    currency: settings?.currency ?? 'XOF',
+    currency: settings?.currency ?? 'FC',
   }
 }
 
