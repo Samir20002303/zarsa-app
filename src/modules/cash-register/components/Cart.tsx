@@ -10,6 +10,7 @@ interface CartProps {
   onUpdateQuantity: (productId: string, quantity: number) => void
   onRemove: (productId: string) => void
   onClear: () => void
+  onCheckout: () => void
 }
 
 export function Cart({
@@ -20,6 +21,7 @@ export function Cart({
   onUpdateQuantity,
   onRemove,
   onClear,
+  onCheckout
 }: CartProps) {
   return (
     <div className="flex h-full flex-col rounded-lg border border-slate-200 bg-white">
@@ -119,8 +121,9 @@ export function Cart({
           className="mt-3 w-full"
           disabled={items.length === 0}
           size="lg"
+          onClick={onCheckout}
         >
-          Encaisser (Jour 7)
+          Encaisser
         </Button>
       </div>
     </div>
