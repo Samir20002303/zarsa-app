@@ -13,6 +13,7 @@ export interface Product {
   alertThreshold: number
   unit: string
   isActive: boolean
+  imageBase64?: string
   createdAt: ISODate
   updatedAt: ISODate
 }

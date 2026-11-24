@@ -1,5 +1,4 @@
-﻿
-export type ID = string
+﻿export type ID = string
 export type ISODate = string
 export type Amount = number
 export type Currency = 'EUR' | 'FC'
