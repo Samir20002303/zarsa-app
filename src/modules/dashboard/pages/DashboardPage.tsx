@@ -1,22 +1,33 @@
-import { Link } from 'react-router-dom'
-import { buttonVariants } from '@/shared/components/ui/button'
-import { PagePlaceholder } from '@/shared/components/PagePlaceholder'
+import { useDashboardStats } from '@/shared/hooks/useDashboardStats'
+import { StatCards } from '../components/StatCards'
+import { TopProducts } from '../components/TopProducts'
+import { StockAlerts } from '../components/StockAlerts'
+import { SalesChart } from '../components/SalesChart'
 
 export function DashboardPage() {
+  const { stats, isLoading } = useDashboardStats()
+
+  if (isLoading || !stats) {
+    return <div className="p-6 text-slate-500">Chargement...</div>
+  }
+
   return (
     <div className="space-y-6">
-      <PagePlaceholder
-        title="Tableau de bord"
-        description="Vue d'ensemble de votre commerce : chiffre d'affaires, ventes, alertes de stock."
-      />
-      <div className="flex gap-2">
-        <Link to="/cash-register" className={buttonVariants()}>
-          Ouvrir la caisse
-        </Link>
-        <Link to="/products" className={buttonVariants({ variant: 'outline' })}>
-          Voir les produits
-        </Link>
+      <div>
+        <h1 className="text-3xl font-bold text-slate-900">Tableau de bord</h1>
+        <p className="mt-2 text-slate-600">
+          Vue d'ensemble de votre commerce.
+        </p>
       </div>
+
+      <StatCards stats={stats} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TopProducts products={stats.topProducts} />
+        <StockAlerts alerts={stats.stockAlerts} />
+      </div>
+
+      <SalesChart data={stats.salesByDay} />
     </div>
   )
 }

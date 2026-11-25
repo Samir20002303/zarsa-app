@@ -11,6 +11,7 @@ import {
   BarChart3,
   Settings,
   Store,
+  CreditCard,
 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 
@@ -26,6 +27,7 @@ const navItems = [
   { to: '/expenses', label: 'Dépenses', icon: Wallet },
   { to: '/reports', label: 'Rapports', icon: BarChart3 },
   { to: '/settings', label: 'Paramètres', icon: Settings },
+  { to: '/subscription', label: 'Abonnement', icon: CreditCard },
 ]
 
 interface SidebarProps {

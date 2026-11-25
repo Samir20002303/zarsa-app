@@ -12,11 +12,17 @@ import { ReportsPage } from '@/modules/reports/pages/ReportsPage'
 import { SettingsPage } from '@/modules/settings/pages/SettingsPage'
 import { NotFoundPage } from '@/app/pages/NotFoundPage'
 import { CashSessionsPage } from '@/modules/cash-sessions/pages/CashSessionsPage'
+import { SubscriptionPage } from '@/modules/settings/pages/SubscriptionPage'
+import { SubscriptionGuard } from '@/app/components/SubscriptionGuard'
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <AppLayout />,
+    element: (
+      <SubscriptionGuard>
+        <AppLayout />
+      </SubscriptionGuard>
+    ),
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'products', element: <ProductsPage /> },
@@ -28,8 +34,9 @@ export const router = createBrowserRouter([
       { path: 'expenses', element: <ExpensesPage /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'settings', element: <SettingsPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { path: 'subscription', element: <SubscriptionPage /> },
       { path: 'cash-sessions', element: <CashSessionsPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ])
