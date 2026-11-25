@@ -28,7 +28,8 @@ export function CashRegisterPage() {
   async function handlePaymentConfirm(
     method: PaymentMethod,
     amountReceived: number,
-    isCredit: boolean
+    isCredit: boolean,
+    customerId?: string
   ) {
     setError(null)
     try {
@@ -37,6 +38,7 @@ export function CashRegisterPage() {
         paymentMethod: method,
         amountReceived,
         isCredit,
+        customerId,
       })
       cart.clearCart()
       setShowPayment(false)

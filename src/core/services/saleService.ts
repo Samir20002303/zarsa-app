@@ -46,7 +46,7 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
     throw new Error('Le montant reçu est insuffisant.')
   }
 
-  return db.transaction('rw', db.sales, db.saleItems, db.products, db.stockMovements, async () => {
+  return db.transaction('rw', db.sales, db.saleItems, db.products, db.stockMovements, db.customers, async () => {
     const saleNumber = await generateSaleNumber()
     const saleId = generateId()
     const createdAt = now()

@@ -1,16 +1,24 @@
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
+import { useCustomers } from '@/shared/hooks/useCustomers'
 import type { PaymentMethod } from '@/shared/types'
 
 interface PaymentDialogProps {
   total: number
-  onConfirm: (method: PaymentMethod, amountReceived: number, isCredit: boolean) => Promise<void>
+  onConfirm: (
+    method: PaymentMethod,
+    amountReceived: number,
+    isCredit: boolean,
+    customerId?: string
+  ) => Promise<void>
   onClose: () => void
 }
 
 export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps) {
+  const { customers } = useCustomers()
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [amountReceived, setAmountReceived] = useState(total)
+  const [customerId, setCustomerId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -27,9 +35,14 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
       return
     }
 
+    if (isCredit && !customerId) {
+      setError('Sélectionnez un client pour la vente à crédit.')
+      return
+    }
+
     setSaving(true)
     try {
-      await onConfirm(method, isCredit ? 0 : amountReceived, isCredit)
+      await onConfirm(method, isCredit ? 0 : amountReceived, isCredit, customerId || undefined)
     } catch (err) {
       setError((err as Error).message)
       setSaving(false)
@@ -45,7 +58,6 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {/* Mode de paiement */}
           <div>
             <label className="block text-sm font-medium text-slate-700">Mode de paiement</label>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -74,7 +86,29 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
             </div>
           </div>
 
-          {/* Montant reçu (seulement si espèces) */}
+          {isCredit && (
+            <div>
+              <label className="block text-sm font-medium text-slate-700">Client *</label>
+              <select
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="">Sélectionner un client</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}{c.phone ? ' — ' + c.phone : ''}
+                  </option>
+                ))}
+              </select>
+              {customers.length === 0 && (
+                <p className="mt-1 text-xs text-orange-600">
+                  Aucun client enregistré. Créez-en un dans la page Clients.
+                </p>
+              )}
+            </div>
+          )}
+
           {!isCredit && (
             <div>
               <label className="block text-sm font-medium text-slate-700">
@@ -92,7 +126,6 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
             </div>
           )}
 
-          {/* Monnaie à rendre */}
           {!isCredit && (
             <div className="rounded-md bg-slate-50 p-3">
               <div className="flex justify-between text-sm">
