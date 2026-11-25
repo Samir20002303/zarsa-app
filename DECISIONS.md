@@ -57,3 +57,12 @@ Deux installations Node coexistent sur la machine :
 
 **Action à faire plus tard :** supprimer proprement le Node parasite (voir procédure Phase B/C dans les notes du Jour 1).
 '@ | Out-File -FilePath ".\DECISIONS.md" -Encoding UTF8
+
+## Fonctionnalités reportées après le MVP
+
+- **Historique des modifications de dépense** : ajouté après le Jour 15.
+  Raison : prioriser le MVP fonctionnel, l'historique est une évolution post-MVP.
+- **Mobile money (MVola, Huri)** : reporté après le MVP, en même temps que le backend.
+- **Impression thermique native** : reporté après le MVP (le reçu HTML via window.print() suffit).
+- **Multi-utilisateurs avec rôles** : reporté après le MVP.
+- **Sauvegarde cloud** : reporté après le MVP.
