@@ -11,6 +11,7 @@ import { ExpensesPage } from '@/modules/expenses/pages/ExpensesPage'
 import { ReportsPage } from '@/modules/reports/pages/ReportsPage'
 import { SettingsPage } from '@/modules/settings/pages/SettingsPage'
 import { NotFoundPage } from '@/app/pages/NotFoundPage'
+import { CashSessionsPage } from '@/modules/cash-sessions/pages/CashSessionsPage'
 
 export const router = createBrowserRouter([
   {
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: 'reports', element: <ReportsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
+      { path: 'cash-sessions', element: <CashSessionsPage /> },
     ],
   },
 ])

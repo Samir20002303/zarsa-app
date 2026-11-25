@@ -66,3 +66,22 @@ Deux installations Node coexistent sur la machine :
 - **Impression thermique native** : reporté après le MVP (le reçu HTML via window.print() suffit).
 - **Multi-utilisateurs avec rôles** : reporté après le MVP.
 - **Sauvegarde cloud** : reporté après le MVP.
+
+## Abonnement et monétisation (préparation)
+
+### Décision
+- Jour 10 : clôture de caisse (pas d'abonnement)
+- Jour 11 : ajout des 4 éléments de préparation (champs Settings, subscriptionService vide, SubscriptionGuard, page Abonnement)
+- Post-MVP : Firebase + paiement mobile money
+
+### Éléments préparés au Jour 11
+- Champs `subscriptionStatus`, `subscriptionEndDate`, `lastVerifiedAt`, `deviceId` dans Settings
+- `subscriptionService.checkSubscription()` qui retourne `active` pour l'instant
+- `SubscriptionGuard` qui laisse passer (MVP) ou bloque (post-MVP)
+- Page Abonnement avec statut et bouton "Payer 5000 FC/mois"
+
+### Post-MVP
+- Firebase Firestore pour stocker le statut par numéro de téléphone
+- Vérification serveur au démarrage
+- Période de grâce hors ligne (7 jours)
+- Paiement manuel via MVola/Huri, puis intégration Simiz

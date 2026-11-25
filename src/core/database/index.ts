@@ -11,6 +11,7 @@ import type {
   Customer,
   Payment,
   CashSession,
+  CashMovement,
 } from '@/shared/types'
 
 class PosDatabase extends Dexie {
@@ -25,10 +26,11 @@ class PosDatabase extends Dexie {
   customers!: EntityTable<Customer, 'id'>
   payments!: EntityTable<Payment, 'id'>
   cashSessions!: EntityTable<CashSession, 'id'>
+  cashMovements!: EntityTable<CashMovement, 'id'>
 
   constructor() {
     super('pos-database')
-    this.version(1).stores({
+    this.version(11).stores({
       settings: 'id',
       categories: 'id, name',
       products: 'id, name, sku, barcode, categoryId, isActive',
@@ -40,6 +42,7 @@ class PosDatabase extends Dexie {
       customers: 'id, name, phone',
       payments: 'id, customerId, saleId, createdAt',
       cashSessions: 'id, openedAt, closedAt',
+      cashMovements: 'id, sessionId, type, createdAt',
     })
   }
 }

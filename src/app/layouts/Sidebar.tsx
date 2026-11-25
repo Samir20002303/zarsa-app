@@ -17,6 +17,7 @@ import { cn } from '@/shared/lib/utils'
 const navItems = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
   { to: '/cash-register', label: 'Caisse', icon: ShoppingCart },
+  { to: '/cash-sessions', label: 'Clôture caisse', icon: Wallet },
   { to: '/products', label: 'Produits', icon: Package },
   { to: '/categories', label: 'Catégories', icon: Tags },
   { to: '/inventory', label: 'Stock', icon: Warehouse },

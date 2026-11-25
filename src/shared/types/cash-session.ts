@@ -12,3 +12,14 @@ export interface CashSession {
   closedAt?: ISODate
   notes?: string
 }
+
+export type CashMovementType = 'in' | 'out'
+
+export interface CashMovement {
+  id: ID
+  sessionId: ID
+  type: CashMovementType
+  amount: Amount
+  reason: string
+  createdAt: ISODate
+}
