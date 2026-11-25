@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { Textarea } from '@/shared/components/ui/textarea'
+import { FormField } from '@/shared/components/FormField'
 import type { Expense, ExpenseCategory, PaymentMethod } from '@/shared/types'
 
 interface ExpenseFormProps {
@@ -67,48 +70,40 @@ export function ExpenseForm({ initialData, categories, onSubmit, onCancel }: Exp
         {initialData ? 'Modifier la dépense' : 'Nouvelle dépense'}
       </h2>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Libellé *</label>
-        <input
-          type="text"
+      <FormField label="Libellé" required error={error}>
+        <Input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Ex: Loyer novembre"
           autoFocus
         />
-      </div>
+      </FormField>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Montant (FC) *</label>
-          <input
+        <FormField label="Montant (FC)" required>
+          <Input
             type="number"
             min="1"
             step="1"
             value={amount}
             onChange={(e) => setAmount(Number(e.target.value))}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Date *</label>
-          <input
+        <FormField label="Date" required>
+          <Input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
+        </FormField>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Catégorie *</label>
+      <FormField label="Catégorie" required>
         <select
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         >
           <option value="">Sélectionner une catégorie</option>
           {categories.map((c) => (
@@ -117,11 +112,10 @@ export function ExpenseForm({ initialData, categories, onSubmit, onCancel }: Exp
             </option>
           ))}
         </select>
-      </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Mode de paiement *</label>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+      <FormField label="Mode de paiement" required>
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setPaymentMethod('cash')}
@@ -145,22 +139,16 @@ export function ExpenseForm({ initialData, categories, onSubmit, onCancel }: Exp
             Crédit
           </button>
         </div>
-      </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Notes</label>
-        <textarea
+      <FormField label="Notes">
+        <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Optionnel"
         />
-      </div>
-
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
-      )}
+      </FormField>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>

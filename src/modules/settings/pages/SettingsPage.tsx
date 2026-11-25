@@ -1,11 +1,13 @@
 ﻿import { useState } from 'react'
 import { useSettings } from '@/shared/hooks/useSettings'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { FormField } from '@/shared/components/FormField'
 import type { Currency } from '@/shared/types'
 
 const CURRENCIES: { value: Currency; label: string }[] = [
   { value: 'EUR', label: 'Euro (€)' },
-  { value: 'FC', label: 'Franc Comorien (FC)' }
+  { value: 'FC', label: 'Franc Comorien (FC)' },
 ]
 
 interface FormData {
@@ -114,60 +116,46 @@ function SettingsForm({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">
-            Nom du commerce *
-          </label>
-          <input
-            type="text"
+        <FormField label="Nom du commerce" required error={error}>
+          <Input
             value={formData.shopName}
             onChange={(e) => setFormData({ ...formData, shopName: e.target.value })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             placeholder="Ex: Épicerie du Coin"
           />
-        </div>
+        </FormField>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Adresse</label>
-          <input
-            type="text"
+        <FormField label="Adresse">
+          <Input
             value={formData.shopAddress}
             onChange={(e) => setFormData({ ...formData, shopAddress: e.target.value })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            placeholder="Ex: 12 rue du Marché, Dakar"
+            placeholder="Ex: 12 rue du Marché, Moroni"
           />
-        </div>
+        </FormField>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Téléphone</label>
-            <input
+          <FormField label="Téléphone">
+            <Input
               type="tel"
               value={formData.shopPhone}
               onChange={(e) => setFormData({ ...formData, shopPhone: e.target.value })}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="Ex: +221 77 123 45 67"
+              placeholder="Ex: +269 123 45 67"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Email</label>
-            <input
+          </FormField>
+          <FormField label="Email">
+            <Input
               type="email"
               value={formData.shopEmail}
               onChange={(e) => setFormData({ ...formData, shopEmail: e.target.value })}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               placeholder="Ex: contact@epicerie.com"
             />
-          </div>
+          </FormField>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Devise *</label>
+        <FormField label="Devise" required>
           <select
             value={formData.currency}
             onChange={(e) => setFormData({ ...formData, currency: e.target.value as Currency })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             {CURRENCIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -175,11 +163,7 @@ function SettingsForm({
               </option>
             ))}
           </select>
-        </div>
-
-        {error && (
-          <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
-        )}
+        </FormField>
 
         {saved && (
           <div className="rounded-md bg-green-50 p-3 text-sm text-green-700">
@@ -188,7 +172,9 @@ function SettingsForm({
         )}
 
         <div className="flex justify-end">
-          <Button type="submit">{isNew ? 'Enregistrer' : 'Mettre à jour'}</Button>
+          <Button type="submit">
+            {isNew ? 'Enregistrer' : 'Mettre à jour'}
+          </Button>
         </div>
       </form>
     </div>

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { FormField } from '@/shared/components/FormField'
 import type { Category } from '@/shared/types'
 
 interface CategoryFormProps {
@@ -44,42 +46,31 @@ export function CategoryForm({ initialData, onSubmit, onCancel }: CategoryFormPr
         {initialData ? 'Modifier la catégorie' : 'Nouvelle catégorie'}
       </h2>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Nom *</label>
-        <input
-          type="text"
+      <FormField label="Nom" required error={error}>
+        <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Ex: Boissons"
           autoFocus
         />
-      </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Description</label>
-        <input
-          type="text"
+      <FormField label="Description">
+        <Input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Optionnel"
         />
-      </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Couleur</label>
+      <FormField label="Couleur">
         <input
           type="color"
           value={color}
           onChange={(e) => setColor(e.target.value)}
-          className="mt-1 h-10 w-20 cursor-pointer rounded-md border border-slate-300"
+          className="h-10 w-20 cursor-pointer rounded-md border border-slate-300"
         />
-      </div>
-
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
-      )}
+      </FormField>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>

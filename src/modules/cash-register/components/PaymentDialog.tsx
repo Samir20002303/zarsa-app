@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { FormField } from '@/shared/components/FormField'
 import { useCustomers } from '@/shared/hooks/useCustomers'
 import type { PaymentMethod } from '@/shared/types'
 
@@ -58,9 +60,8 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Mode de paiement</label>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+          <FormField label="Mode de paiement" required>
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setMethod('cash')}
@@ -84,15 +85,18 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
                 Crédit
               </button>
             </div>
-          </div>
+          </FormField>
 
           {isCredit && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Client *</label>
+            <FormField
+              label="Client"
+              required
+              hint={customers.length === 0 ? 'Aucun client enregistré. Créez-en un dans la page Clients.' : undefined}
+            >
               <select
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 <option value="">Sélectionner un client</option>
                 {customers.map((c) => (
@@ -101,29 +105,20 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
                   </option>
                 ))}
               </select>
-              {customers.length === 0 && (
-                <p className="mt-1 text-xs text-orange-600">
-                  Aucun client enregistré. Créez-en un dans la page Clients.
-                </p>
-              )}
-            </div>
+            </FormField>
           )}
 
           {!isCredit && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700">
-                Montant reçu (FC)
-              </label>
-              <input
+            <FormField label="Montant reçu (FC)">
+              <Input
                 type="number"
                 min={total}
                 step="1"
                 value={amountReceived}
                 onChange={(e) => setAmountReceived(Number(e.target.value))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-lg focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 autoFocus
               />
-            </div>
+            </FormField>
           )}
 
           {!isCredit && (

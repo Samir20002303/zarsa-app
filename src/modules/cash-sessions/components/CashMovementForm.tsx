@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { FormField } from '@/shared/components/FormField'
 import { addCashMovement } from '@/core/services/cashMovementService'
 import type { CashMovementType } from '@/shared/types'
 
@@ -44,62 +46,55 @@ export function CashMovementForm({ sessionId, onSuccess, onCancel }: CashMovemen
     <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
       <h3 className="font-semibold text-slate-900">Mouvement de caisse</h3>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setType('in')}
-          className={`rounded-md border-2 p-2 text-sm font-medium ${
-            type === 'in'
-              ? 'border-green-600 bg-green-50 text-green-700'
-              : 'border-slate-300 text-slate-700'
-          }`}
-        >
-          Apport (+)
-        </button>
-        <button
-          type="button"
-          onClick={() => setType('out')}
-          className={`rounded-md border-2 p-2 text-sm font-medium ${
-            type === 'out'
-              ? 'border-red-600 bg-red-50 text-red-700'
-              : 'border-slate-300 text-slate-700'
-          }`}
-        >
-          Retrait (−)
-        </button>
-      </div>
+      <FormField label="Type" required>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setType('in')}
+            className={`rounded-md border-2 p-2 text-sm font-medium ${
+              type === 'in'
+                ? 'border-green-600 bg-green-50 text-green-700'
+                : 'border-slate-300 text-slate-700'
+            }`}
+          >
+            Apport (+)
+          </button>
+          <button
+            type="button"
+            onClick={() => setType('out')}
+            className={`rounded-md border-2 p-2 text-sm font-medium ${
+              type === 'out'
+                ? 'border-red-600 bg-red-50 text-red-700'
+                : 'border-slate-300 text-slate-700'
+            }`}
+          >
+            Retrait (−)
+          </button>
+        </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Montant (FC) *</label>
-        <input
+      <FormField label="Montant (FC)" required error={error}>
+        <Input
           type="number"
           min="1"
           step="1"
           value={amount}
           onChange={(e) => setAmount(Number(e.target.value))}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           autoFocus
         />
-      </div>
+      </FormField>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Raison *</label>
-        <input
-          type="text"
+      <FormField label="Raison" required>
+        <Input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder={
             type === 'in'
               ? 'Ex: Apport personnel pour payer le loyer'
               : 'Ex: Retrait pour besoins personnels'
           }
         />
-      </div>
-
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
-      )}
+      </FormField>
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>

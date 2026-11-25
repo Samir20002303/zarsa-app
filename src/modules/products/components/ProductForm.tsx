@@ -1,6 +1,9 @@
 import { useState, useRef } from 'react'
 import { Image as ImageIcon, X } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { Textarea } from '@/shared/components/ui/textarea'
+import { FormField } from '@/shared/components/FormField'
 import { compressImageToBase64 } from '@/shared/lib/ImageUtils'
 import type { Product, Category } from '@/shared/types'
 
@@ -46,7 +49,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       const base64 = await compressImageToBase64(file, 500, 0.75)
       setForm({ ...form, imageBase64: base64 })
     } catch (err) {
-      setError('Erreur lors du traitement de l\'image : ' + (err as Error).message)
+      setError("Erreur lors du traitement de l'image : " + (err as Error).message)
     } finally {
       setCompressing(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -99,10 +102,8 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         {initialData ? 'Modifier le produit' : 'Nouveau produit'}
       </h2>
 
-      {/* Image */}
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Image (optionnel)</label>
-        <div className="mt-1 flex items-center gap-4">
+      <FormField label="Image" hint="L'image sera compressée automatiquement.">
+        <div className="flex items-center gap-4">
           {form.imageBase64 ? (
             <div className="relative">
               <img
@@ -139,57 +140,41 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             >
               {compressing ? 'Traitement...' : form.imageBase64 ? 'Changer' : 'Choisir une image'}
             </Button>
-            <p className="mt-1 text-xs text-slate-500">
-              L'image sera compressée automatiquement.
-            </p>
           </div>
         </div>
-      </div>
+      </FormField>
 
-      {/* Nom */}
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Nom *</label>
-        <input
-          type="text"
+      <FormField label="Nom" required error={error}>
+        <Input
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Ex: Coca-Cola 33cl"
           autoFocus
         />
-      </div>
+      </FormField>
 
-      {/* SKU + Code-barres */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Référence (SKU)</label>
-          <input
-            type="text"
+        <FormField label="Référence (SKU)">
+          <Input
             value={form.sku}
             onChange={(e) => setForm({ ...form, sku: e.target.value })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             placeholder="Ex: BOIS-COCA-33"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Code-barres</label>
-          <input
-            type="text"
+        </FormField>
+        <FormField label="Code-barres">
+          <Input
             value={form.barcode}
             onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             placeholder="Ex: 5449000000996"
           />
-        </div>
+        </FormField>
       </div>
 
-      {/* Catégorie */}
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Catégorie</label>
+      <FormField label="Catégorie">
         <select
           value={form.categoryId}
           onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         >
           <option value="">Sans catégorie</option>
           {categories.map((cat) => (
@@ -198,64 +183,53 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             </option>
           ))}
         </select>
-      </div>
+      </FormField>
 
-      {/* Prix */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Prix d'achat (FC) *</label>
-          <input
+        <FormField label="Prix d'achat (FC)" required>
+          <Input
             type="number"
             min="0"
             step="1"
             value={form.purchasePrice}
             onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Prix de vente (FC) *</label>
-          <input
+        </FormField>
+        <FormField label="Prix de vente (FC)" required>
+          <Input
             type="number"
             min="0"
             step="1"
             value={form.sellingPrice}
             onChange={(e) => setForm({ ...form, sellingPrice: Number(e.target.value) })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
+        </FormField>
       </div>
 
-      {/* Stock */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Stock initial</label>
-          <input
+        <FormField label="Stock initial">
+          <Input
             type="number"
             min="0"
             step="1"
             value={form.stockQuantity}
             onChange={(e) => setForm({ ...form, stockQuantity: Number(e.target.value) })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Seuil d'alerte</label>
-          <input
+        </FormField>
+        <FormField label="Seuil d'alerte">
+          <Input
             type="number"
             min="0"
             step="1"
             value={form.alertThreshold}
             onChange={(e) => setForm({ ...form, alertThreshold: Number(e.target.value) })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Unité</label>
+        </FormField>
+        <FormField label="Unité">
           <select
             value={form.unit}
             onChange={(e) => setForm({ ...form, unit: e.target.value })}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             <option value="piece">Pièce</option>
             <option value="kg">Kilogramme</option>
@@ -265,22 +239,18 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             <option value="pack">Paquet</option>
             <option value="box">Boîte</option>
           </select>
-        </div>
+        </FormField>
       </div>
 
-      {/* Description */}
-      <div>
-        <label className="block text-sm font-medium text-slate-700">Description</label>
-        <textarea
+      <FormField label="Description">
+        <Textarea
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
           rows={2}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Optionnel"
         />
-      </div>
+      </FormField>
 
-      {/* Actif */}
       <div className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -293,10 +263,6 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           Produit actif (visible dans la caisse)
         </label>
       </div>
-
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
-      )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
