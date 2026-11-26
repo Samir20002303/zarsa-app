@@ -16,6 +16,8 @@ interface FormData {
   shopPhone: string
   shopEmail: string
   currency: Currency
+  pinCode: string
+  pinConfirm: string
 }
 
 function buildInitialForm(settings: ReturnType<typeof useSettings>['settings']): FormData {
@@ -25,6 +27,8 @@ function buildInitialForm(settings: ReturnType<typeof useSettings>['settings']):
     shopPhone: settings?.shopPhone ?? '',
     shopEmail: settings?.shopEmail ?? '',
     currency: settings?.currency ?? 'FC',
+    pinCode: '',
+    pinConfirm: '',
   }
 }
 
@@ -42,6 +46,7 @@ export function SettingsPage() {
       key={settings?.id ?? 'new'}
       initialData={buildInitialForm(settings)}
       isNew={!settings}
+      hasPin={!!settings?.pinCode}
       onSave={save}
       saved={saved}
       setSaved={setSaved}
@@ -54,6 +59,7 @@ export function SettingsPage() {
 interface SettingsFormProps {
   initialData: FormData
   isNew: boolean
+  hasPin: boolean
   onSave: ReturnType<typeof useSettings>['save']
   saved: boolean
   setSaved: (v: boolean) => void
@@ -64,6 +70,7 @@ interface SettingsFormProps {
 function SettingsForm({
   initialData,
   isNew,
+  hasPin,
   onSave,
   saved,
   setSaved,
@@ -82,6 +89,24 @@ function SettingsForm({
       return
     }
 
+    // Validation du PIN (uniquement si un nouveau PIN est saisi)
+    let pinToSave: string | undefined = undefined
+    if (formData.pinCode || formData.pinConfirm) {
+      if (formData.pinCode.length < 4) {
+        setError('Le code PIN doit contenir au moins 4 chiffres.')
+        return
+      }
+      if (formData.pinCode !== formData.pinConfirm) {
+        setError('Les deux codes PIN ne correspondent pas.')
+        return
+      }
+      if (!/^\d+$/.test(formData.pinCode)) {
+        setError('Le code PIN doit contenir uniquement des chiffres.')
+        return
+      }
+      pinToSave = formData.pinCode
+    }
+
     try {
       await onSave({
         shopName: formData.shopName.trim(),
@@ -89,8 +114,11 @@ function SettingsForm({
         shopPhone: formData.shopPhone.trim() || undefined,
         shopEmail: formData.shopEmail.trim() || undefined,
         currency: formData.currency,
+        // Si pinToSave est undefined, le PIN existant n'est pas modifié
+        ...(pinToSave !== undefined ? { pinCode: pinToSave } : {}),
       })
       setSaved(true)
+      setFormData({ ...formData, pinCode: '', pinConfirm: '' })
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
       setError('Erreur lors de la sauvegarde : ' + (err as Error).message)
@@ -164,6 +192,49 @@ function SettingsForm({
             ))}
           </select>
         </FormField>
+
+        {/* Section PIN */}
+        <div className="border-t border-slate-200 pt-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-900">Code PIN de sécurité</h3>
+            {hasPin ? (
+              <span className="text-xs font-medium text-green-700">✓ PIN configuré</span>
+            ) : (
+              <span className="text-xs text-slate-500">Aucun PIN configuré</span>
+            )}
+          </div>
+          <p className="mb-3 text-xs text-slate-500">
+            Le PIN protège l'accès aux actions sensibles (suppression, clôture de caisse).
+            Laissez vide pour ne pas modifier le PIN existant.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField label="Nouveau PIN" hint="4 à 6 chiffres">
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={formData.pinCode}
+                onChange={(e) =>
+                  setFormData({ ...formData, pinCode: e.target.value.replace(/\D/g, '') })
+                }
+                placeholder="••••"
+              />
+            </FormField>
+            <FormField label="Confirmer le PIN">
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={formData.pinConfirm}
+                onChange={(e) =>
+                  setFormData({ ...formData, pinConfirm: e.target.value.replace(/\D/g, '') })
+                }
+                placeholder="••••"
+              />
+            </FormField>
+          </div>
+        </div>
 
         {saved && (
           <div className="rounded-md bg-green-50 p-3 text-sm text-green-700">

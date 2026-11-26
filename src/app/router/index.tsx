@@ -14,6 +14,7 @@ import { NotFoundPage } from '@/app/pages/NotFoundPage'
 import { CashSessionsPage } from '@/modules/cash-sessions/pages/CashSessionsPage'
 import { SubscriptionPage } from '@/modules/settings/pages/SubscriptionPage'
 import { SubscriptionGuard } from '@/app/components/SubscriptionGuard'
+import { PinGate } from '@/app/components/PinGate'
 
 export const router = createBrowserRouter([
   {
@@ -24,18 +25,72 @@ export const router = createBrowserRouter([
       </SubscriptionGuard>
     ),
     children: [
+      // 🔓 Routes libres
       { index: true, element: <DashboardPage /> },
-      { path: 'products', element: <ProductsPage /> },
-      { path: 'categories', element: <CategoriesPage /> },
-      { path: 'inventory', element: <InventoryPage /> },
-      { path: 'sales', element: <SalesPage /> },
       { path: 'cash-register', element: <CashRegisterPage /> },
+      { path: 'products', element: <ProductsPage /> },
+      { path: 'sales', element: <SalesPage /> },
       { path: 'customers', element: <CustomersPage /> },
-      { path: 'expenses', element: <ExpensesPage /> },
-      { path: 'reports', element: <ReportsPage /> },
-      { path: 'settings', element: <SettingsPage /> },
-      { path: 'subscription', element: <SubscriptionPage /> },
-      { path: 'cash-sessions', element: <CashSessionsPage /> },
+
+      // 🔒 Routes protégées par PIN
+      {
+        path: 'categories',
+        element: (
+          <PinGate>
+            <CategoriesPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'inventory',
+        element: (
+          <PinGate>
+            <InventoryPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'expenses',
+        element: (
+          <PinGate>
+            <ExpensesPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'reports',
+        element: (
+          <PinGate>
+            <ReportsPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'settings',
+        element: (
+          <PinGate>
+            <SettingsPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'subscription',
+        element: (
+          <PinGate>
+            <SubscriptionPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'cash-sessions',
+        element: (
+          <PinGate>
+            <CashSessionsPage />
+          </PinGate>
+        ),
+      },
+
+      // 404
       { path: '*', element: <NotFoundPage /> },
     ],
   },

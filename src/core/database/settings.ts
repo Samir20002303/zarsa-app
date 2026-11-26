@@ -1,5 +1,6 @@
 ﻿import { db } from './index'
 import type { Settings } from '@/shared/types'
+import { hashPin, isPinHashed } from '@/core/security/pin'
 
 const SETTINGS_ID = 'main'
 
@@ -12,10 +13,19 @@ export const settingsRepo = {
     const existing = await db.settings.get(SETTINGS_ID)
     const now = new Date().toISOString()
 
+    // Hacher le PIN s'il est fourni en clair
+    let pinCode = data.pinCode
+    if (pinCode && !isPinHashed(pinCode)) {
+      pinCode = await hashPin(pinCode)
+    }
+
+    const dataToSave = { ...data, pinCode }
+
     if (existing) {
       const updated: Settings = {
         ...existing,
-        ...data,
+        ...dataToSave,
+        pinCode: dataToSave.pinCode ?? existing.pinCode,
         updatedAt: now,
       }
       await db.settings.put(updated)
@@ -23,7 +33,7 @@ export const settingsRepo = {
     }
 
     const created: Settings = {
-      ...data,
+      ...dataToSave,
       id: SETTINGS_ID,
       createdAt: now,
       updatedAt: now,

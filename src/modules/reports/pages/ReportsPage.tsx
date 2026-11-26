@@ -23,14 +23,19 @@ export function ReportsPage() {
   const { summary, sales, expenses, products, range } = data
 
   function exportSalesCSV() {
-    const rows = sales.map((s) => ({
-      'N° vente': s.saleNumber,
-      Date: new Date(s.createdAt).toLocaleString('fr-FR'),
-      Total: s.total,
-      'Mode paiement': s.isCredit ? 'Crédit' : 'Espèces',
-      'Montant reçu': s.amountReceived,
-      Monnaie: s.change,
-    }))
+    const rows = sales.flatMap((sale) =>
+      sale.items.map((item) => ({
+        'N° vente': sale.saleNumber,
+        Date: new Date(sale.createdAt).toLocaleString('fr-FR'),
+        Produit: item.productName,
+        Quantité: item.quantity,
+        'Prix unitaire': item.unitPrice,
+        'Sous-total': item.subtotal,
+        'Mode paiement': sale.isCredit ? 'Crédit' : 'Espèces',
+        'Montant reçu': sale.amountReceived,
+        Monnaie: sale.change,
+      }))
+    )
     downloadCSV(`ventes-${period}.csv`, rows)
   }
 
