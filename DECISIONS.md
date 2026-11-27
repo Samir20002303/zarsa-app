@@ -85,3 +85,25 @@ Deux installations Node coexistent sur la machine :
 - Vérification serveur au démarrage
 - Période de grâce hors ligne (7 jours)
 - Paiement manuel via MVola/Huri, puis intégration Simiz
+
+## Sauvegarde et restauration (Jour 13)
+
+### Procédure utilisateur
+1. **Sauvegarder** : Paramètres → "Sauvegarder mes données" → télécharge un fichier `.json`
+2. **Sauvegarde chiffrée** : Paramètres → "Sauvegarde chiffrée" → télécharge un fichier `.enc`
+3. **Restaurer** : Paramètres → "Restaurer une sauvegarde" → sélectionner un `.json` ou `.enc`
+
+### Choix technique
+- **Format** : JSON (lisible) ou `.enc` (chiffré XOR + base64)
+- **Chiffrement** : XOR simple avec clé fixe (`pos-backup-2026`).
+  Ce n'est PAS du chiffrement fort, juste une obfuscation.
+  Pour un vrai chiffrement : Web Crypto API (AES-GCM) post-MVP.
+- **Restauration** : écrase TOUTES les données existantes (confirmation demandée).
+- **Validation** : `validateBackup()` vérifie que les 12 tables sont présentes.
+
+### Tests à faire
+- [ ] Export JSON → fichier téléchargé
+- [ ] Export chiffré → fichier .enc téléchargé
+- [ ] Supprimer une catégorie
+- [ ] Restaurer le JSON → catégorie de retour
+- [ ] Restaurer le .enc → catégorie de retour

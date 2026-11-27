@@ -5,6 +5,15 @@ import { Input } from '@/shared/components/ui/input'
 import { FormField } from '@/shared/components/FormField'
 import type { Currency } from '@/shared/types'
 
+import { useRef } from 'react'
+import { Download, Upload } from 'lucide-react'
+import {
+  downloadBackup,
+  downloadEncryptedBackup,
+  decryptBackup,
+  validateBackup,
+  importDatabase,
+} from '@/core/database/backup'
 const CURRENCIES: { value: Currency; label: string }[] = [
   { value: 'EUR', label: 'Euro (€)' },
   { value: 'FC', label: 'Franc Comorien (FC)' },
@@ -78,6 +87,64 @@ function SettingsForm({
   setError,
 }: SettingsFormProps) {
   const [formData, setFormData] = useState<FormData>(initialData)
+
+  const [backupStatus, setBackupStatus] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+    async function handleBackup() {
+    try {
+      setBackupStatus('Sauvegarde en cours...')
+      await downloadBackup()
+      setBackupStatus('✓ Sauvegarde téléchargée.')
+      setTimeout(() => setBackupStatus(null), 3000)
+    } catch (err) {
+      setBackupStatus('Erreur : ' + (err as Error).message)
+    }
+  }
+
+  async function handleRestore(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!confirm(
+      '⚠️ Cette action écrasera TOUTES vos données actuelles ' +
+      '(produits, ventes, clients, paramètres, PIN).\n\n' +
+      'Voulez-vous vraiment continuer ?'
+    )) {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    try {
+      setBackupStatus('Restauration en cours...')
+      const text = await file.text()
+
+      // Détection : .enc ou .json
+      const isEncrypted = file.name.endsWith('.enc')
+      const data = isEncrypted ? decryptBackup(text) : JSON.parse(text)
+
+      if (!validateBackup(data)) {
+        throw new Error('Fichier de sauvegarde invalide ou corrompu.')
+      }
+      await importDatabase(data)
+      setBackupStatus('✓ Données restaurées. Rechargez la page.')
+      setTimeout(() => window.location.reload(), 1500)
+    } catch (err) {
+      setBackupStatus('Erreur : ' + (err as Error).message)
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+  async function handleEncryptedBackup() {
+    try {
+      setBackupStatus('Sauvegarde chiffrée en cours...')
+      await downloadEncryptedBackup()
+      setBackupStatus('✓ Sauvegarde chiffrée téléchargée.')
+      setTimeout(() => setBackupStatus(null), 3000)
+    } catch (err) {
+      setBackupStatus('Erreur : ' + (err as Error).message)
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -234,6 +301,55 @@ function SettingsForm({
               />
             </FormField>
           </div>
+        </div>
+
+        {/* Section Sauvegarde */}
+        <div className="border-t border-slate-200 pt-4">
+          <h3 className="mb-3 text-sm font-semibold text-slate-900">Sauvegarde des données</h3>
+          <p className="mb-3 text-xs text-slate-500">
+            Sauvegardez régulièrement vos données pour éviter toute perte en cas de problème
+            avec votre appareil. Le fichier de sauvegarde contient toutes vos données
+            (produits, ventes, clients, paramètres).
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={handleBackup}>
+              <Download className="mr-2 h-4 w-4" />
+              Sauvegarder mes données
+            </Button>
+
+            <Button type="button" variant="outline" onClick={handleEncryptedBackup}>
+              <Download className="mr-2 h-4 w-4" />
+              Sauvegarde chiffrée
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Restaurer une sauvegarde
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json,application/octet-stream,.enc"
+              onChange={handleRestore}
+              className="hidden"
+            />
+          </div>
+
+          {backupStatus && (
+            <div className={`mt-3 rounded-md p-3 text-sm ${
+              backupStatus.startsWith('✓')
+                ? 'bg-green-50 text-green-700'
+                : backupStatus.startsWith('Erreur')
+                ? 'bg-red-50 text-red-700'
+                : 'bg-blue-50 text-blue-700'
+            }`}>
+              {backupStatus}
+            </div>
+          )}
         </div>
 
         {saved && (
