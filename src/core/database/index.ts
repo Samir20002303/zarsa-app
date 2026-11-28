@@ -30,6 +30,8 @@ class PosDatabase extends Dexie {
 
   constructor() {
     super('pos-database')
+
+    // Version 11 (existante)
     this.version(11).stores({
       settings: 'id',
       categories: 'id, name',
@@ -44,6 +46,59 @@ class PosDatabase extends Dexie {
       cashSessions: 'id, openedAt, closedAt',
       cashMovements: 'id, sessionId, type, createdAt',
     })
+
+    // ✅ Version 12 : unités de vente multiples
+    this.version(12)
+      .stores({
+        // ⚠️ Les index sont INCHANGÉS. Seuls les champs des objets changent.
+        // Dexie n'a pas besoin de recréer les tables pour ajouter des champs.
+        // La migration se fait via .upgrade()
+        settings: 'id',
+        categories: 'id, name',
+        products: 'id, name, sku, barcode, categoryId, isActive',
+        stockMovements: 'id, productId, type, createdAt',
+        sales: 'id, saleNumber, customerId, createdAt',
+        saleItems: 'id, saleId, productId',
+        expenses: 'id, categoryId, date',
+        expenseCategories: 'id, name',
+        customers: 'id, name, phone',
+        payments: 'id, customerId, saleId, createdAt',
+        cashSessions: 'id, openedAt, closedAt',
+        cashMovements: 'id, sessionId, type, createdAt',
+      })
+      .upgrade(async (tx) => {
+        // 1. Migrer les produits : ajouter saleType + saleUnits
+        await tx
+          .table<Product>('products')
+          .toCollection()
+          .modify((product) => {
+            // Détecter si l'unité est un poids
+            const weightUnits = ['kg', 'g', 'l', 'ml', 'kilogramme', 'gramme', 'litre', 'millilitre']
+            const isWeight = weightUnits.includes(product.unit?.toLowerCase() ?? '')
+
+            product.saleType = isWeight ? 'weight' : 'unit'
+
+            // Créer une unité de vente par défaut = l'unité de base
+            if (!product.saleUnits || product.saleUnits.length === 0) {
+              product.saleUnits = [
+                {
+                  name: product.unit || 'unité',
+                  factor: 1,
+                  price: product.sellingPrice,
+                },
+              ]
+            }
+          })
+
+        // 2. Migrer les saleItems : ajouter unitSold + quantityInBaseUnit
+        await tx
+          .table<SaleItem>('saleItems')
+          .toCollection()
+          .modify((item) => {
+            item.unitSold = item.unitSold ?? 'unité'
+            item.quantityInBaseUnit = item.quantityInBaseUnit ?? item.quantity
+          })
+      })
   }
 }
 

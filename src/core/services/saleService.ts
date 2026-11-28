@@ -11,30 +11,13 @@ interface CreateSaleParams {
   customerId?: string
 }
 
-/**
- * Génère un numéro de vente unique au format V-YYYY-NNNN
- * Ex: V-2026-0001, V-2026-0002...
- */
 async function generateSaleNumber(): Promise<string> {
   const year = new Date().getFullYear()
   const prefix = `V-${year}-`
-
-  // Compter les ventes de l'année en cours
-  const count = await db.sales
-    .where('saleNumber')
-    .startsWith(prefix)
-    .count()
-
+  const count = await db.sales.where('saleNumber').startsWith(prefix).count()
   return `${prefix}${String(count + 1).padStart(4, '0')}`
 }
 
-/**
- * Crée une vente complète :
- * - Génère le numéro unique
- * - Enregistre la vente + les lignes
- * - Déduit le stock pour chaque produit
- * - Tout est atomique (transaction)
- */
 export async function createSale(params: CreateSaleParams): Promise<Sale> {
   const { items, paymentMethod, amountReceived, isCredit, customerId } = params
 
@@ -55,7 +38,7 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
     const total = subtotal
     const change = isCredit ? 0 : Math.max(0, amountReceived - total)
 
-    // Construire les SaleItem
+    // ✅ Construire les SaleItem avec unitSold et quantityInBaseUnit
     const saleItems: SaleItem[] = items.map((item) => ({
       id: generateId(),
       saleId,
@@ -64,9 +47,10 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
       unitPrice: item.unitPrice,
       quantity: item.quantity,
       subtotal: item.subtotal,
+      unitSold: item.unitSold,
+      quantityInBaseUnit: item.quantityInBaseUnit,
     }))
 
-    // Construire la Sale
     const sale: Sale = {
       id: saleId,
       saleNumber,
@@ -82,24 +66,20 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
       createdAt,
     }
 
-    // 1. Enregistrer la vente
     await db.sales.add(sale)
-
-    // 2. Enregistrer les lignes
     await db.saleItems.bulkAdd(saleItems)
 
-    // 3. Déduire le stock pour chaque produit
+    // ✅ Déduire le stock en unités de base
     for (const item of items) {
       await applyStockChange({
         productId: item.productId,
         type: 'sale',
-        quantity: item.quantity,
-        reason: `Vente ${saleNumber}`,
+        quantity: item.quantityInBaseUnit, // ← unités de base
+        reason: `Vente ${saleNumber} (${item.quantity} ${item.unitSold})`,
         saleId,
       })
     }
 
-    // 4. Si crédit, mettre à jour le solde du client
     if (isCredit && customerId) {
       const customer = await db.customers.get(customerId)
       if (customer) {

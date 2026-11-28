@@ -1,11 +1,11 @@
 import { useState, useRef } from 'react'
-import { Image as ImageIcon, X } from 'lucide-react'
+import { Image as ImageIcon, X, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { FormField } from '@/shared/components/FormField'
 import { compressImageToBase64 } from '@/shared/lib/ImageUtils'
-import type { Product, Category } from '@/shared/types'
+import type { Product, Category, SaleUnit, SaleType } from '@/shared/types'
 
 interface ProductFormProps {
   initialData?: Product
@@ -13,6 +13,18 @@ interface ProductFormProps {
   onSubmit: (data: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>
   onCancel: () => void
 }
+
+// Détecte si une unité est un poids
+function isWeightUnit(unit: string): boolean {
+  const weightUnits = ['kg', 'g', 'l', 'ml', 'kilogramme', 'gramme', 'litre', 'millilitre']
+  return weightUnits.includes(unit.toLowerCase())
+}
+
+// Prix au kg/L pour un produit au poids.
+// function pricePerBaseUnit(saleUnits: SaleUnit[]): number {
+//   const baseUnit = saleUnits.find((u) => u.factor === 1)
+//   return baseUnit?.price ?? 0
+// }
 
 export function ProductForm({ initialData, categories, onSubmit, onCancel }: ProductFormProps) {
   const [form, setForm] = useState({
@@ -22,17 +34,31 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
     categoryId: initialData?.categoryId ?? '',
     description: initialData?.description ?? '',
     purchasePrice: initialData?.purchasePrice ?? 0,
-    sellingPrice: initialData?.sellingPrice ?? 0,
     stockQuantity: initialData?.stockQuantity ?? 0,
     alertThreshold: initialData?.alertThreshold ?? 5,
     unit: initialData?.unit ?? 'piece',
     isActive: initialData?.isActive ?? true,
     imageBase64: initialData?.imageBase64 ?? '',
   })
+
+  // ✅ Unités de vente (initialisées depuis initialData ou une unité par défaut)
+  const [saleUnits, setSaleUnits] = useState<SaleUnit[]>(
+    initialData?.saleUnits ?? [
+      { name: 'unité', factor: 1, price: initialData?.sellingPrice ?? 0 },
+    ]
+  )
+
+  const [saleType, setSaleType] = useState<SaleType>(
+    initialData?.saleType ?? (isWeightUnit(initialData?.unit ?? '') ? 'weight' : 'unit')
+  )
+
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [compressing, setCompressing] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // ✅ Prix de vente de l'unité de base (celle avec factor = 1)
+  // const baseUnitPrice = saleUnits.find((u) => u.factor === 1)?.price ?? 0
 
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -60,6 +86,26 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
     setForm({ ...form, imageBase64: '' })
   }
 
+  // ✅ Gestion des unités de vente
+  function addSaleUnit() {
+    setSaleUnits([...saleUnits, { name: '', factor: 2, price: 0 }])
+  }
+
+  function updateSaleUnit(index: number, field: keyof SaleUnit, value: string | number) {
+    const updated = [...saleUnits]
+    updated[index] = { ...updated[index], [field]: value }
+    setSaleUnits(updated)
+  }
+
+  function removeSaleUnit(index: number) {
+    // Empêcher la suppression de l'unité de base (index 0)
+    if (index === 0) {
+      setError("L'unité de base (facteur 1) ne peut pas être supprimée.")
+      return
+    }
+    setSaleUnits(saleUnits.filter((_, i) => i !== index))
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -68,8 +114,44 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       setError('Le nom du produit est obligatoire.')
       return
     }
-    if (form.sellingPrice < 0) {
+
+    // ✅ Validation des unités de vente
+    if (saleUnits.length === 0) {
+      setError('Au moins une unité de vente est requise.')
+      return
+    }
+
+    // ✅ Vérifier qu'il y a exactement une unité de base (facteur 1)
+    const baseUnits = saleUnits.filter((u) => u.factor === 1)
+    if (baseUnits.length !== 1) {
+      setError("Il doit y avoir exactement une unité de base (facteur 1).")
+      return
+    }
+    const baseUnit = baseUnits[0]
+    if (baseUnit.price < 0) {
       setError('Le prix de vente ne peut pas être négatif.')
+      return
+    }
+
+    for (const unit of saleUnits) {
+      if (!unit.name.trim()) {
+        setError('Chaque unité de vente doit avoir un nom.')
+        return
+      }
+      if (unit.factor <= 0) {
+        setError('Le facteur de conversion doit être supérieur à 0.')
+        return
+      }
+      if (unit.price < 0) {
+        setError('Le prix de vente ne peut pas être négatif.')
+        return
+      }
+    }
+
+    // Vérifier les doublons de nom
+    const names = saleUnits.map((u) => u.name.trim().toLowerCase())
+    if (new Set(names).size !== names.length) {
+      setError('Les noms des unités de vente doivent être uniques.')
       return
     }
 
@@ -82,12 +164,18 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         categoryId: form.categoryId || undefined,
         description: form.description.trim() || undefined,
         purchasePrice: Math.round(form.purchasePrice),
-        sellingPrice: Math.round(form.sellingPrice),
-        stockQuantity: Math.round(form.stockQuantity),
+        sellingPrice: Math.round(baseUnit.price), // compatibilité
+        stockQuantity: Number(form.stockQuantity),
         alertThreshold: Math.round(form.alertThreshold),
         unit: form.unit.trim() || 'piece',
         isActive: form.isActive,
         imageBase64: form.imageBase64 || undefined,
+        saleType,
+        saleUnits: saleUnits.map((u) => ({
+          name: u.name.trim(),
+          factor: Number(u.factor),
+          price: Math.round(Number(u.price)),
+        })),
       })
     } catch (err) {
       setError('Erreur : ' + (err as Error).message)
@@ -195,27 +283,18 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })}
           />
         </FormField>
-        <FormField label="Prix de vente (FC)" required>
+        <FormField label="Stock initial" hint="En unités de base (bouteilles, kg, etc.)">
           <Input
             type="number"
             min="0"
-            step="1"
-            value={form.sellingPrice}
-            onChange={(e) => setForm({ ...form, sellingPrice: Number(e.target.value) })}
-          />
-        </FormField>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <FormField label="Stock initial">
-          <Input
-            type="number"
-            min="0"
-            step="1"
+            step={saleType === 'weight' ? '0.001' : '1'}
             value={form.stockQuantity}
             onChange={(e) => setForm({ ...form, stockQuantity: Number(e.target.value) })}
           />
         </FormField>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="Seuil d'alerte">
           <Input
             type="number"
@@ -225,10 +304,14 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             onChange={(e) => setForm({ ...form, alertThreshold: Number(e.target.value) })}
           />
         </FormField>
-        <FormField label="Unité">
+        <FormField label="Unité de base">
           <select
             value={form.unit}
-            onChange={(e) => setForm({ ...form, unit: e.target.value })}
+            onChange={(e) => {
+              const newUnit = e.target.value
+              setForm({ ...form, unit: newUnit })
+              setSaleType(isWeightUnit(newUnit) ? 'weight' : 'unit')
+            }}
             className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             <option value="piece">Pièce</option>
@@ -240,6 +323,89 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             <option value="box">Boîte</option>
           </select>
         </FormField>
+      </div>
+
+      {/* ✅ Section Unités de vente */}
+      <div className="border-t border-slate-200 pt-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Unités de vente</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Définissez comment ce produit peut être vendu. L'unité de base (facteur 1) est
+              obligatoire. Ajoutez des packs ou cartons si nécessaire.
+            </p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={addSaleUnit}>
+            <Plus className="mr-1 h-4 w-4" />
+            Ajouter
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {saleUnits.map((unit, index) => {
+            const isBaseUnit = index === 0
+            return (
+              <div
+                key={index}
+                className={`grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-12 ${
+                  isBaseUnit ? 'border-blue-200 bg-blue-50' : 'border-slate-200'
+                }`}
+              >
+                <div className="sm:col-span-4">
+                  <label className="block text-xs font-medium text-slate-600">Nom</label>
+                  <Input
+                    value={unit.name}
+                    onChange={(e) => updateSaleUnit(index, 'name', e.target.value)}
+                    placeholder="Ex: Bouteille, Pack de 6, Carton de 24"
+                    disabled={isBaseUnit && initialData !== undefined}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600">
+                    Facteur
+                    {isBaseUnit && <span className="ml-1 text-blue-600">(base)</span>}
+                  </label>
+                  <Input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={unit.factor}
+                    onChange={(e) => updateSaleUnit(index, 'factor', Number(e.target.value))}
+                    disabled={isBaseUnit}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-medium text-slate-600">Prix (FC)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={unit.price}
+                    onChange={(e) => updateSaleUnit(index, 'price', Number(e.target.value))}
+                  />
+                </div>
+                <div className="flex items-end sm:col-span-3">
+                  {!isBaseUnit && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => removeSaleUnit(index)}
+                      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        <p className="mt-2 text-xs text-slate-500">
+          💡 Exemple : pour un pack de 6 bouteilles, créez une unité "Pack de 6" avec
+          facteur 6. Le stock est toujours géré en unités de base ({form.unit}).
+        </p>
       </div>
 
       <FormField label="Description">

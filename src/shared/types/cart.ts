@@ -14,4 +14,8 @@ export interface CartItem {
   unit: string
   /** Stock disponible au moment de l'ajout */
   availableStock: number
+
+  unitSold: string
+  unitFactor: number
+  quantityInBaseUnit: number
 }

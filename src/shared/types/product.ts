@@ -1,4 +1,4 @@
-﻿import type { Amount, ID, ISODate } from './common'
+﻿import type { Amount, ID, ISODate, SaleType, SaleUnit } from './common'
 
 export interface Product {
   id: ID
@@ -16,4 +16,7 @@ export interface Product {
   imageBase64?: string
   createdAt: ISODate
   updatedAt: ISODate
+
+  saleType: SaleType
+  saleUnits: SaleUnit[]
 }

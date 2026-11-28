@@ -8,6 +8,9 @@ export interface SaleItem {
   unitPrice: Amount
   quantity: number
   subtotal: Amount
+
+  unitSold: string
+  quantityInBaseUnit: number
 }
 
 export interface Sale {

@@ -7,8 +7,8 @@ interface CartProps {
   subtotal: number
   total: number
   itemCount: number
-  onUpdateQuantity: (productId: string, quantity: number) => void
-  onRemove: (productId: string) => void
+  onUpdateQuantity: (productId: string, unitSold: string, quantity: number) => void
+  onRemove: (productId: string, unitSold: string) => void
   onClear: () => void
   onCheckout: () => void
 }
@@ -55,52 +55,62 @@ export function Cart({
           </div>
         ) : (
           <div className="space-y-2">
-            {items.map((item) => (
-              <div
-                key={item.productId}
-                className="flex items-center gap-2 rounded-md border border-slate-200 p-2"
-              >
-                {item.imageBase64 ? (
-                  <img
-                    src={item.imageBase64}
-                    alt={item.productName}
-                    className="h-10 w-10 rounded object-cover"
-                  />
-                ) : (
-                  <div className="h-10 w-10 rounded bg-slate-100" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">
-                    {item.productName}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {item.unitPrice.toLocaleString('fr-FR')} FC × {item.quantity}
-                  </p>
+            {items.map((item) => {
+              // ✅ Vérifier si on peut augmenter (stock en unités de base)
+              const canIncrease = item.quantityInBaseUnit + item.unitFactor <= item.availableStock
+              return (
+                <div
+                  key={`${item.productId}-${item.unitSold}`}
+                  className="flex items-center gap-2 rounded-md border border-slate-200 p-2"
+                >
+                  {item.imageBase64 ? (
+                    <img
+                      src={item.imageBase64}
+                      alt={item.productName}
+                      className="h-10 w-10 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded bg-slate-100" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {item.productName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {/* ✅ Afficher l'unité vendue */}
+                      {item.unitSold} · {item.unitPrice.toLocaleString('fr-FR')} FC × {item.quantity}
+                    </p>
+                    {item.unitFactor > 1 && (
+                      <p className="text-xs text-slate-400">
+                        = {item.quantityInBaseUnit} {item.unit}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onUpdateQuantity(item.productId, item.unitSold, item.quantity - 1)}
+                      className="rounded border border-slate-300 p-1 hover:bg-slate-100"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="w-6 text-center text-sm font-medium">{item.quantity}</span>
+                    <button
+                      onClick={() => onUpdateQuantity(item.productId, item.unitSold, item.quantity + 1)}
+                      disabled={!canIncrease}
+                      className="rounded border border-slate-300 p-1 hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                    <button
+                      onClick={() => onRemove(item.productId, item.unitSold)}
+                      className="ml-1 rounded p-1 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => onUpdateQuantity(item.productId, item.quantity - 1)}
-                    className="rounded border border-slate-300 p-1 hover:bg-slate-100"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <span className="w-6 text-center text-sm font-medium">{item.quantity}</span>
-                  <button
-                    onClick={() => onUpdateQuantity(item.productId, item.quantity + 1)}
-                    disabled={item.quantity >= item.availableStock}
-                    className="rounded border border-slate-300 p-1 hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                  <button
-                    onClick={() => onRemove(item.productId)}
-                    className="ml-1 rounded p-1 text-red-600 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

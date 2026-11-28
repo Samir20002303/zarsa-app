@@ -59,7 +59,7 @@ export function CashRegisterPage() {
           <ProductGrid
             products={products}
             categories={categories}
-            onAddProduct={cart.addProduct}
+            onAddProductWithUnit={cart.addProductWithUnit}
           />
         </div>
 

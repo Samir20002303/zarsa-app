@@ -12,7 +12,6 @@ export function Receipt({ sale, settings, onClose }: ReceiptProps) {
   const printRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // Impression automatique après 500ms
     const timer = setTimeout(() => {
       window.print()
     }, 500)
@@ -57,7 +56,13 @@ export function Receipt({ sale, settings, onClose }: ReceiptProps) {
             <tbody>
               {sale.items.map((item) => (
                 <tr key={item.id}>
-                  <td className="py-1 text-left">{item.productName}</td>
+                  <td className="py-1 text-left">
+                    {item.productName}
+                    {/* ✅ Afficher l'unité vendue */}
+                    {item.unitSold && (
+                      <span className="block text-xs text-slate-500">({item.unitSold})</span>
+                    )}
+                  </td>
                   <td className="py-1 text-right">{item.quantity}</td>
                   <td className="py-1 text-right">{item.unitPrice.toLocaleString('fr-FR')}</td>
                   <td className="py-1 text-right">{item.subtotal.toLocaleString('fr-FR')}</td>

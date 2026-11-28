@@ -1,16 +1,19 @@
 import { useState, useMemo } from 'react'
-import { Search, Package } from 'lucide-react'
-import type { Product, Category } from '@/shared/types'
+import { Search, Package, X } from 'lucide-react'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import type { Product, Category, SaleUnit } from '@/shared/types'
 
 interface ProductGridProps {
   products: Product[]
   categories: Category[]
-  onAddProduct: (product: Product) => void
+  onAddProductWithUnit: (product: Product, saleUnit: SaleUnit, quantity: number) => void
 }
 
-export function ProductGrid({ products, categories, onAddProduct }: ProductGridProps) {
+export function ProductGrid({ products, categories, onAddProductWithUnit }: ProductGridProps) {
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('')
+  const [unitDialog, setUnitDialog] = useState<Product | null>(null)
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -27,9 +30,19 @@ export function ProductGrid({ products, categories, onAddProduct }: ProductGridP
       })
   }, [products, search, filterCategory])
 
+  function handleProductClick(product: Product) {
+    // Si une seule unité de vente, ajouter directement
+    if (product.saleUnits.length === 1) {
+      onAddProductWithUnit(product, product.saleUnits[0], 1)
+      return
+    }
+    // Sinon, ouvrir le dialogue de choix d'unité
+    setUnitDialog(product)
+  }
+
   return (
     <div className="flex h-full flex-col space-y-3">
-      {/* Filtres */}
+      {/* Filtres (inchangés) */}
       <div className="space-y-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -79,36 +92,158 @@ export function ProductGrid({ products, categories, onAddProduct }: ProductGridP
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {filtered.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => onAddProduct(p)}
-                className="flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all hover:border-blue-500 hover:shadow-md active:scale-95"
-              >
-                {p.imageBase64 ? (
-                  <img
-                    src={p.imageBase64}
-                    alt={p.name}
-                    className="h-16 w-16 rounded object-cover"
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded bg-slate-100">
-                    <Package className="h-6 w-6 text-slate-400" />
-                  </div>
-                )}
-                <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-900">
-                  {p.name}
-                </p>
-                <p className="text-sm font-bold text-blue-600">
-                  {p.sellingPrice.toLocaleString('fr-FR')} FC
-                </p>
-                <p className="text-xs text-slate-500">
-                  Stock: {p.stockQuantity}
-                </p>
-              </button>
-            ))}
+            {filtered.map((p) => {
+              const baseUnit = p.saleUnits.find((u) => u.factor === 1)
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => handleProductClick(p)}
+                  className="flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all hover:border-blue-500 hover:shadow-md active:scale-95"
+                >
+                  {p.imageBase64 ? (
+                    <img
+                      src={p.imageBase64}
+                      alt={p.name}
+                      className="h-16 w-16 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded bg-slate-100">
+                      <Package className="h-6 w-6 text-slate-400" />
+                    </div>
+                  )}
+                  <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-900">
+                    {p.name}
+                  </p>
+                  <p className="text-sm font-bold text-blue-600">
+                    {(baseUnit?.price ?? p.sellingPrice).toLocaleString('fr-FR')} FC
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Stock: {p.stockQuantity} {p.unit}
+                  </p>
+                  {p.saleUnits.length > 1 && (
+                    <span className="mt-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                      {p.saleUnits.length} formats
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
         )}
+      </div>
+
+      {/* Dialogue de choix d'unité */}
+      {unitDialog && (
+        <UnitChoiceDialog
+          product={unitDialog}
+          onSelect={(saleUnit, quantity) => {
+            onAddProductWithUnit(unitDialog, saleUnit, quantity)
+            setUnitDialog(null)
+          }}
+          onClose={() => setUnitDialog(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+// ✅ Dialogue de choix d'unité
+interface UnitChoiceDialogProps {
+  product: Product
+  onSelect: (saleUnit: SaleUnit, quantity: number) => void
+  onClose: () => void
+}
+
+function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps) {
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [quantity, setQuantity] = useState(1)
+
+  const selectedUnit = product.saleUnits[selectedIndex]
+  const quantityInBaseUnit = quantity * selectedUnit.factor
+  const canAdd = quantityInBaseUnit <= product.stockQuantity
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-slate-200 p-4">
+          <h2 className="text-lg font-semibold text-slate-900">Vendre {product.name}</h2>
+          <button onClick={onClose} className="rounded p-1 hover:bg-slate-100">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-3 p-4">
+          <p className="text-sm text-slate-600">Choisissez le format :</p>
+
+          {product.saleUnits.map((unit, index) => (
+            <label
+              key={index}
+              className={`flex cursor-pointer items-center justify-between rounded-md border p-3 ${
+                selectedIndex === index
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="saleUnit"
+                  checked={selectedIndex === index}
+                  onChange={() => setSelectedIndex(index)}
+                  className="h-4 w-4"
+                />
+                <div>
+                  <p className="font-medium text-slate-900">{unit.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {unit.factor === 1 ? 'Unité de base' : `= ${unit.factor} ${product.unit}`}
+                  </p>
+                </div>
+              </div>
+              <p className="font-bold text-blue-600">{unit.price.toLocaleString('fr-FR')} FC</p>
+            </label>
+          ))}
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700">Quantité</label>
+            <Input
+              type="number"
+              min="1"
+              step={selectedUnit.factor < 1 ? '0.001' : '1'}
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
+              className="mt-1"
+            />
+            {selectedUnit.factor > 1 && (
+              <p className="mt-1 text-xs text-slate-500">
+                = {quantityInBaseUnit} {product.unit}
+              </p>
+            )}
+            {!canAdd && (
+              <p className="mt-1 text-xs text-red-600">
+                Stock insuffisant ({product.stockQuantity} {product.unit} disponible)
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-between border-t border-slate-200 pt-3">
+            <span className="text-sm text-slate-600">Total</span>
+            <span className="text-lg font-bold text-slate-900">
+              {(quantity * selectedUnit.price).toLocaleString('fr-FR')} FC
+            </span>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-slate-200 p-4">
+          <Button variant="outline" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button
+            onClick={() => onSelect(selectedUnit, quantity)}
+            disabled={!canAdd || quantity <= 0}
+          >
+            Ajouter au panier
+          </Button>
+        </div>
       </div>
     </div>
   )

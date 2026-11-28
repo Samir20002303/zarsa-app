@@ -107,3 +107,10 @@ Deux installations Node coexistent sur la machine :
 - [ ] Supprimer une catégorie
 - [ ] Restaurer le JSON → catégorie de retour
 - [ ] Restaurer le .enc → catégorie de retour
+
+
+## Sécurité — améliorations post-MVP
+
+- [ ] PIN demandé à chaque action sensible (suppression, clôture, crédit)
+- [ ] Rôles multi-utilisateurs (caissier, gérant, admin)
+- [ ] Journal d'audit (qui a fait quoi, quand)

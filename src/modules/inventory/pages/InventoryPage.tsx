@@ -17,7 +17,10 @@ export function InventoryPage() {
 
     for (const p of products) {
       purchaseValue += p.purchasePrice * p.stockQuantity
-      sellingValue += p.sellingPrice * p.stockQuantity
+      // Valeur de vente : utiliser le prix de l'unité de base
+      const baseUnit = p.saleUnits.find((u) => u.factor === 1)
+      const sellingPrice = baseUnit?.price ?? p.sellingPrice
+      sellingValue += sellingPrice * p.stockQuantity
       if (p.stockQuantity === 0) outOfStock++
       else if (p.stockQuantity <= p.alertThreshold) lowStock++
     }
@@ -83,6 +86,7 @@ export function InventoryPage() {
               <tr>
                 <th className="px-4 py-3">Produit</th>
                 <th className="px-4 py-3 text-right">Stock</th>
+                <th className="px-4 py-3 text-right">Équivalent</th>
                 <th className="px-4 py-3 text-right">Seuil</th>
                 <th className="px-4 py-3">Statut</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -91,6 +95,14 @@ export function InventoryPage() {
             <tbody className="divide-y divide-slate-200">
               {products.map((p) => {
                 const status = getStatus(p)
+                // ✅ Trouver l'unité de vente la plus grande (hors unité de base)
+                const largestUnit = p.saleUnits
+                  .filter((u) => u.factor > 1)
+                  .sort((a, b) => b.factor - a.factor)[0]
+                const equivalent = largestUnit && p.stockQuantity >= largestUnit.factor
+                  ? Math.floor(p.stockQuantity / largestUnit.factor)
+                  : 0
+
                 return (
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
@@ -102,11 +114,23 @@ export function InventoryPage() {
                             <Package className="h-5 w-5 text-slate-400" />
                           </div>
                         )}
-                        <span className="font-medium text-slate-900">{p.name}</span>
+                        <div>
+                          <span className="font-medium text-slate-900">{p.name}</span>
+                          {p.saleUnits.length > 1 && (
+                            <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                              {p.saleUnits.length} formats
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-slate-900">
                       {p.stockQuantity} {p.unit}
+                    </td>
+                    <td className="px-4 py-3 text-right text-slate-500">
+                      {largestUnit && equivalent > 0
+                        ? `${equivalent} × ${largestUnit.name}`
+                        : '—'}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-500">{p.alertThreshold}</td>
                     <td className="px-4 py-3">
