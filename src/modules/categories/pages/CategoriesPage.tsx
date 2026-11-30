@@ -2,6 +2,8 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCategories } from '@/shared/hooks/useCategories'
 import { Button } from '@/shared/components/ui/button'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
 import { CategoryForm } from '../components/CategoryForm'
 import type { Category } from '@/shared/types'
 
@@ -10,6 +12,15 @@ export function CategoriesPage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Category | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const {
+    currentPage,
+    setPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedCategories,
+  } = usePagination(categories, 20)
 
   function handleEdit(category: Category) {
     setEditing(category)
@@ -73,46 +84,99 @@ export function CategoriesPage() {
       )}
 
       {categories.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <table className="w-full">
-            <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Couleur</th>
-                <th className="px-4 py-3">Nom</th>
-                <th className="px-4 py-3">Description</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {categories.map((cat) => (
-                <tr key={cat.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3">
-                    <div
-                      className="h-6 w-6 rounded"
-                      style={{ backgroundColor: cat.color ?? '#cbd5e1' }}
-                    />
-                  </td>
-                  <td className="px-4 py-3 font-medium text-slate-900">{cat.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{cat.description ?? '—'}</td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="icon" onClick={() => handleEdit(cat)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setDeletingId(cat.id)}
-                      >
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
-                    </div>
-                  </td>
+        <>
+          {/* Vue mobile : cartes */}
+          <div className="space-y-2 lg:hidden">
+            {paginatedCategories.map((cat) => (
+              <div
+                key={cat.id}
+                className="rounded-lg border border-slate-200 bg-white p-3"
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="h-10 w-10 shrink-0 rounded"
+                    style={{ backgroundColor: cat.color ?? '#cbd5e1' }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-slate-900">{cat.name}</p>
+                    {cat.description && (
+                      <p className="mt-1 text-xs text-slate-500">{cat.description}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(cat)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeletingId(cat.id)}
+                    >
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Vue desktop : tableau */}
+          <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white lg:block">
+            <table className="w-full">
+              <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Couleur</th>
+                  <th className="px-4 py-3">Nom</th>
+                  <th className="px-4 py-3">Description</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {paginatedCategories.map((cat) => (
+                  <tr key={cat.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3">
+                      <div
+                        className="h-6 w-6 rounded"
+                        style={{ backgroundColor: cat.color ?? '#cbd5e1' }}
+                      />
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">{cat.name}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {cat.description ?? '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => handleEdit(cat)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setDeletingId(cat.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination commune */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {deletingId && (

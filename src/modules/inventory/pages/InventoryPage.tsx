@@ -1,7 +1,9 @@
-﻿import { useState, useMemo } from 'react'
+﻿import { useState, useMemo, useEffect } from 'react'
 import { ArrowDownCircle, ArrowUpCircle, AlertTriangle, Package } from 'lucide-react'
 import { useProducts } from '@/shared/hooks/useProducts'
 import { Button } from '@/shared/components/ui/button'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
 import { StockMovementDialog } from '../components/StockMovementDialog'
 import type { Product } from '@/shared/types'
 
@@ -17,7 +19,6 @@ export function InventoryPage() {
 
     for (const p of products) {
       purchaseValue += p.purchasePrice * p.stockQuantity
-      // Valeur de vente : utiliser le prix de l'unité de base
       const baseUnit = p.saleUnits.find((u) => u.factor === 1)
       const sellingPrice = baseUnit?.price ?? p.sellingPrice
       sellingValue += sellingPrice * p.stockQuantity
@@ -28,10 +29,35 @@ export function InventoryPage() {
     return { purchaseValue, sellingValue, outOfStock, lowStock, total: products.length }
   }, [products])
 
+  const {
+    currentPage,
+    setPage,
+    resetPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedProducts,
+  } = usePagination(products, 15)
+
+  useEffect(() => {
+    resetPage()
+  }, [products.length, resetPage])
+
   function getStatus(p: Product) {
     if (p.stockQuantity === 0) return { label: 'Rupture', color: 'bg-red-100 text-red-700' }
     if (p.stockQuantity <= p.alertThreshold) return { label: 'Stock bas', color: 'bg-orange-100 text-orange-700' }
     return { label: 'OK', color: 'bg-green-100 text-green-700' }
+  }
+
+  function getEquivalent(p: Product) {
+    const largestUnit = p.saleUnits
+      .filter((u) => u.factor > 1)
+      .sort((a, b) => b.factor - a.factor)[0]
+    if (!largestUnit || p.stockQuantity < largestUnit.factor) return null
+    return {
+      quantity: Math.floor(p.stockQuantity / largestUnit.factor),
+      unitName: largestUnit.name,
+    }
   }
 
   if (isLoading) {
@@ -80,91 +106,172 @@ export function InventoryPage() {
       )}
 
       {products.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full">
-            <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Produit</th>
-                <th className="px-4 py-3 text-right">Stock</th>
-                <th className="px-4 py-3 text-right">Équivalent</th>
-                <th className="px-4 py-3 text-right">Seuil</th>
-                <th className="px-4 py-3">Statut</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {products.map((p) => {
-                const status = getStatus(p)
-                // ✅ Trouver l'unité de vente la plus grande (hors unité de base)
-                const largestUnit = p.saleUnits
-                  .filter((u) => u.factor > 1)
-                  .sort((a, b) => b.factor - a.factor)[0]
-                const equivalent = largestUnit && p.stockQuantity >= largestUnit.factor
-                  ? Math.floor(p.stockQuantity / largestUnit.factor)
-                  : 0
+        <>
+          {/* Vue mobile : cartes */}
+          <div className="space-y-2 lg:hidden">
+            {paginatedProducts.map((p) => {
+              const status = getStatus(p)
+              const eq = getEquivalent(p)
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-lg border border-slate-200 bg-white p-3"
+                >
+                  <div className="flex items-start gap-3">
+                    {p.imageBase64 ? (
+                      <img
+                        src={p.imageBase64}
+                        alt={p.name}
+                        className="h-14 w-14 shrink-0 rounded object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-slate-100">
+                        <Package className="h-5 w-5 text-slate-400" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-slate-900">{p.name}</p>
+                      <p className="text-xs text-slate-500">
+                        Stock : {p.stockQuantity} {p.unit}
+                        {eq && ` · ${eq.quantity} × ${eq.unitName}`}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between">
+                        <span
+                          className={
+                            'inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ' +
+                            status.color
+                          }
+                        >
+                          {status.label !== 'OK' && <AlertTriangle className="h-3 w-3" />}
+                          {status.label}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          Seuil : {p.alertThreshold}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex justify-end gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDialog({ product: p, type: 'in' })}
+                      title="Entrée de stock"
+                    >
+                      <ArrowDownCircle className="h-4 w-4 text-green-600" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDialog({ product: p, type: 'out' })}
+                      title="Sortie de stock"
+                    >
+                      <ArrowUpCircle className="h-4 w-4 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
 
-                return (
-                  <tr key={p.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        {p.imageBase64 ? (
-                          <img src={p.imageBase64} alt={p.name} className="h-10 w-10 rounded object-cover" />
-                        ) : (
-                          <div className="flex h-10 w-10 items-center justify-center rounded bg-slate-100">
-                            <Package className="h-5 w-5 text-slate-400" />
-                          </div>
-                        )}
-                        <div>
-                          <span className="font-medium text-slate-900">{p.name}</span>
-                          {p.saleUnits.length > 1 && (
-                            <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
-                              {p.saleUnits.length} formats
-                            </span>
+          {/* Vue desktop : tableau */}
+          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white lg:block">
+            <table className="w-full">
+              <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3 text-right">Stock</th>
+                  <th className="px-4 py-3 text-right">Équivalent</th>
+                  <th className="px-4 py-3 text-right">Seuil</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {paginatedProducts.map((p) => {
+                  const status = getStatus(p)
+                  const eq = getEquivalent(p)
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {p.imageBase64 ? (
+                            <img
+                              src={p.imageBase64}
+                              alt={p.name}
+                              className="h-10 w-10 rounded object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 items-center justify-center rounded bg-slate-100">
+                              <Package className="h-5 w-5 text-slate-400" />
+                            </div>
                           )}
+                          <div>
+                            <span className="font-medium text-slate-900">{p.name}</span>
+                            {p.saleUnits.length > 1 && (
+                              <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                                {p.saleUnits.length} formats
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-900">
-                      {p.stockQuantity} {p.unit}
-                    </td>
-                    <td className="px-4 py-3 text-right text-slate-500">
-                      {largestUnit && equivalent > 0
-                        ? `${equivalent} × ${largestUnit.name}`
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right text-slate-500">{p.alertThreshold}</td>
-                    <td className="px-4 py-3">
-                      <span className={'inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ' + status.color}>
-                        {status.label !== 'OK' && <AlertTriangle className="h-3 w-3" />}
-                        {status.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDialog({ product: p, type: 'in' })}
-                          title="Entrée de stock"
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-slate-900">
+                        {p.stockQuantity} {p.unit}
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-500">
+                        {eq ? `${eq.quantity} × ${eq.unitName}` : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-500">
+                        {p.alertThreshold}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={
+                            'inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ' +
+                            status.color
+                          }
                         >
-                          <ArrowDownCircle className="h-4 w-4 text-green-600" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDialog({ product: p, type: 'out' })}
-                          title="Sortie de stock"
-                        >
-                          <ArrowUpCircle className="h-4 w-4 text-red-600" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                          {status.label !== 'OK' && <AlertTriangle className="h-3 w-3" />}
+                          {status.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDialog({ product: p, type: 'in' })}
+                            title="Entrée de stock"
+                          >
+                            <ArrowDownCircle className="h-4 w-4 text-green-600" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDialog({ product: p, type: 'out' })}
+                            title="Sortie de stock"
+                          >
+                            <ArrowUpCircle className="h-4 w-4 text-red-600" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination commune */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {dialog && (

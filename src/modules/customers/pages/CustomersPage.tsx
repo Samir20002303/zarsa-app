@@ -1,7 +1,9 @@
-﻿import { useState, useMemo } from 'react'
+﻿import { useState, useMemo, useEffect } from 'react'
 import { Plus, Pencil, Trash2, Users, Phone } from 'lucide-react'
 import { useCustomers } from '@/shared/hooks/useCustomers'
 import { Button } from '@/shared/components/ui/button'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
 import { CustomerForm } from '../components/CustomerForm'
 import { CustomerDetail } from '../components/CustomerDetail'
 import type { Customer } from '@/shared/types'
@@ -20,14 +22,28 @@ export function CustomersPage() {
       (c) =>
         !q ||
         c.name.toLowerCase().includes(q) ||
-        (c.phone ?? '').toLowerCase().includes(q)
+        (c.phone ?? '').toLowerCase().includes(q),
     )
   }, [customers, search])
 
   const totalDebt = useMemo(
     () => customers.reduce((sum, c) => sum + c.balance, 0),
-    [customers]
+    [customers],
   )
+
+  const {
+    currentPage,
+    setPage,
+    resetPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedCustomers,
+  } = usePagination(filtered, 15)
+
+  useEffect(() => {
+    resetPage()
+  }, [search, resetPage])
 
   function handleEdit(customer: Customer) {
     setEditing(customer)
@@ -40,7 +56,7 @@ export function CustomersPage() {
   }
 
   async function handleSubmit(
-    data: Omit<Customer, 'id' | 'createdAt' | 'updatedAt' | 'balance'>
+    data: Omit<Customer, 'id' | 'createdAt' | 'updatedAt' | 'balance'>,
   ) {
     if (editing) {
       await update(editing.id, data)
@@ -126,63 +142,133 @@ export function CustomersPage() {
       )}
 
       {filtered.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full">
-            <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Nom</th>
-                <th className="px-4 py-3">Téléphone</th>
-                <th className="px-4 py-3 text-right">Crédit restant</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3">
+        <>
+          {/* Vue mobile : cartes */}
+          <div className="space-y-2 lg:hidden">
+            {paginatedCustomers.map((c) => (
+              <div
+                key={c.id}
+                className="rounded-lg border border-slate-200 bg-white p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <button
                       onClick={() => setDetailId(c.id)}
-                      className="font-medium text-blue-600 hover:underline"
+                      className="truncate text-left font-medium text-blue-600 hover:underline"
                     >
                       {c.name}
                     </button>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-slate-600">
-                    {c.phone ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3 w-3" />
-                        {c.phone}
+                    <p className="mt-1 text-xs text-slate-500">
+                      {c.phone ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3 w-3" />
+                          {c.phone}
+                        </span>
+                      ) : (
+                        'Sans téléphone'
+                      )}
+                    </p>
+                    <p className="mt-1 text-sm">
+                      <span
+                        className={
+                          c.balance > 0
+                            ? 'font-bold text-orange-600'
+                            : 'text-slate-500'
+                        }
+                      >
+                        Crédit : {c.balance.toLocaleString('fr-FR')} FC
                       </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <span
-                      className={
-                        c.balance > 0
-                          ? 'font-bold text-orange-600'
-                          : 'text-slate-500'
-                      }
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(c)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeletingId(c.id)}
                     >
-                      {c.balance.toLocaleString('fr-FR')} FC
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="icon" onClick={() => handleEdit(c)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" onClick={() => setDeletingId(c.id)}>
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
-                    </div>
-                  </td>
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Vue desktop : tableau */}
+          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white lg:block">
+            <table className="w-full">
+              <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Nom</th>
+                  <th className="px-4 py-3">Téléphone</th>
+                  <th className="px-4 py-3 text-right">Crédit restant</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {paginatedCustomers.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => setDetailId(c.id)}
+                        className="font-medium text-blue-600 hover:underline"
+                      >
+                        {c.name}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600">
+                      {c.phone ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3 w-3" />
+                          {c.phone}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <span
+                        className={
+                          c.balance > 0
+                            ? 'font-bold text-orange-600'
+                            : 'text-slate-500'
+                        }
+                      >
+                        {c.balance.toLocaleString('fr-FR')} FC
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="outline" size="icon" onClick={() => handleEdit(c)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setDeletingId(c.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination commune */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {deletingId && (

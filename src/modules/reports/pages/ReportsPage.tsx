@@ -1,7 +1,9 @@
-﻿import { useState } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { Download, Printer, TrendingUp, TrendingDown, Wallet, ShoppingCart } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
 import { useReports, type ReportPeriod } from '@/shared/hooks/useReports'
 import { downloadCSV, printReport } from '@/shared/lib/exportUtils'
 
@@ -15,6 +17,17 @@ const PERIODS: { value: ReportPeriod; label: string }[] = [
 export function ReportsPage() {
   const [period, setPeriod] = useState<ReportPeriod>('day')
   const { data, isLoading } = useReports(period)
+
+  const salesPagination = usePagination(data?.sales ?? [], 15)
+  const expensesPagination = usePagination(data?.expenses ?? [], 15)
+
+  const { resetPage: resetSalesPage } = salesPagination
+  const { resetPage: resetExpensesPage } = expensesPagination
+
+  useEffect(() => {
+    resetSalesPage()
+    resetExpensesPage()
+  }, [period, resetSalesPage, resetExpensesPage])
 
   if (isLoading || !data) {
     return <div className="p-6 text-slate-500">Chargement...</div>
@@ -226,7 +239,7 @@ export function ReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {sales.slice(0, 50).map((s) => (
+                {salesPagination.paginatedItems.map((s) => (
                   <tr key={s.id} className="border-b border-slate-100">
                     <td className="py-2 font-mono text-xs">{s.saleNumber}</td>
                     <td className="py-2">{new Date(s.createdAt).toLocaleString('fr-FR')}</td>
@@ -243,10 +256,16 @@ export function ReportsPage() {
               </tbody>
             </table>
           )}
-          {sales.length > 50 && (
-            <p className="mt-2 text-xs text-slate-500">
-              Affichage des 50 premières ventes. Exportez en CSV pour tout voir.
-            </p>
+          {sales.length > 0 && (
+            <div className="mt-4 print:hidden">
+              <Pagination
+                currentPage={salesPagination.currentPage}
+                totalPages={salesPagination.totalPages}
+                totalItems={salesPagination.totalItems}
+                pageSize={salesPagination.pageSize}
+                onPageChange={salesPagination.setPage}
+              />
+            </div>
           )}
         </CardContent>
       </Card>
@@ -273,7 +292,7 @@ export function ReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {expenses.map((e) => (
+                {expensesPagination.paginatedItems.map((e) => (
                   <tr key={e.id} className="border-b border-slate-100">
                     <td className="py-2">{new Date(e.date).toLocaleDateString('fr-FR')}</td>
                     <td className="py-2">{e.label}</td>
@@ -284,6 +303,17 @@ export function ReportsPage() {
                 ))}
               </tbody>
             </table>
+          )}
+          {expenses.length > 0 && (
+            <div className="mt-4 print:hidden">
+              <Pagination
+                currentPage={expensesPagination.currentPage}
+                totalPages={expensesPagination.totalPages}
+                totalItems={expensesPagination.totalItems}
+                pageSize={expensesPagination.pageSize}
+                onPageChange={expensesPagination.setPage}
+              />
+            </div>
           )}
         </CardContent>
       </Card>

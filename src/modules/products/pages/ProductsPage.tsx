@@ -6,6 +6,10 @@ import { Button } from '@/shared/components/ui/button'
 import { ProductForm } from '../components/ProductForm'
 import type { Product } from '@/shared/types'
 
+import { useEffect } from 'react'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
+
 export function ProductsPage() {
   const { products, isLoading, create, update, remove } = useProducts()
   const { categories } = useCategories()
@@ -27,6 +31,22 @@ export function ProductsPage() {
       return matchSearch && matchCat
     })
   }, [products, search, filterCategory])
+
+  const {
+    currentPage,
+    setPage,
+    resetPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedProducts,
+  } = usePagination(filtered, 3)
+
+
+  useEffect(() => {
+    resetPage()
+  }, [search, filterCategory, resetPage])
+
 
   function categoryName(id?: string) {
     if (!id) return '—'
@@ -126,7 +146,7 @@ export function ProductsPage() {
         <>
           {/* Vue mobile : cartes */}
           <div className="space-y-2 lg:hidden">
-            {filtered.map((p) => (
+            {paginatedProducts.map((p) => (
               <div
                 key={p.id}
                 className="rounded-lg border border-slate-200 bg-white p-3"
@@ -176,11 +196,93 @@ export function ProductsPage() {
             ))}
           </div>
 
+          {/* Pagination mobile */}
+          <div className="lg:hidden">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+            />
+          </div>
+
           {/* Vue desktop : tableau */}
-          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white lg:block">
-            <table className="w-full">
-              {/* ... ton tableau existant inchangé ... */}
-            </table>
+          <div className="hidden rounded-lg border border-slate-200 bg-white lg:block">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Image</th>
+                    <th className="px-4 py-3">Nom</th>
+                    <th className="px-4 py-3">SKU</th>
+                    <th className="px-4 py-3">Catégorie</th>
+                    <th className="px-4 py-3 text-right">Prix vente</th>
+                    <th className="px-4 py-3 text-right">Stock</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {paginatedProducts.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        {p.imageBase64 ? (
+                          <img
+                            src={p.imageBase64}
+                            alt={p.name}
+                            className="h-10 w-10 rounded object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 items-center justify-center rounded bg-slate-100 text-xs text-slate-400">
+                            —
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
+                      <td className="px-4 py-3 text-sm text-slate-500">{p.sku ?? '—'}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600">{categoryName(p.categoryId)}</td>
+                      <td className="px-4 py-3 text-right font-medium text-slate-900">
+                        {p.sellingPrice.toLocaleString('fr-FR')} FC
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <span
+                          className={
+                            p.stockQuantity <= p.alertThreshold
+                              ? 'font-medium text-red-600'
+                              : 'text-slate-700'
+                          }
+                        >
+                          {p.stockQuantity} {p.unit}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="outline" size="icon" onClick={() => handleEdit(p)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setDeletingId(p.id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-600" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination desktop */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+            />
           </div>
         </>
       )}
