@@ -20,13 +20,9 @@ function isWeightUnit(unit: string): boolean {
   return weightUnits.includes(unit.toLowerCase())
 }
 
-// Prix au kg/L pour un produit au poids.
-// function pricePerBaseUnit(saleUnits: SaleUnit[]): number {
-//   const baseUnit = saleUnits.find((u) => u.factor === 1)
-//   return baseUnit?.price ?? 0
-// }
-
 export function ProductForm({ initialData, categories, onSubmit, onCancel }: ProductFormProps) {
+  const isEditing = initialData !== undefined
+
   const [form, setForm] = useState({
     name: initialData?.name ?? '',
     sku: initialData?.sku ?? '',
@@ -41,7 +37,6 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
     imageBase64: initialData?.imageBase64 ?? '',
   })
 
-  // ✅ Unités de vente (initialisées depuis initialData ou une unité par défaut)
   const [saleUnits, setSaleUnits] = useState<SaleUnit[]>(
     initialData?.saleUnits ?? [
       { name: 'unité', factor: 1, price: initialData?.sellingPrice ?? 0 },
@@ -56,9 +51,6 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
   const [saving, setSaving] = useState(false)
   const [compressing, setCompressing] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // ✅ Prix de vente de l'unité de base (celle avec factor = 1)
-  // const baseUnitPrice = saleUnits.find((u) => u.factor === 1)?.price ?? 0
 
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -86,7 +78,6 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
     setForm({ ...form, imageBase64: '' })
   }
 
-  // ✅ Gestion des unités de vente
   function addSaleUnit() {
     setSaleUnits([...saleUnits, { name: '', factor: 2, price: 0 }])
   }
@@ -98,7 +89,6 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
   }
 
   function removeSaleUnit(index: number) {
-    // Empêcher la suppression de l'unité de base (index 0)
     if (index === 0) {
       setError("L'unité de base (facteur 1) ne peut pas être supprimée.")
       return
@@ -115,13 +105,11 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       return
     }
 
-    // ✅ Validation des unités de vente
     if (saleUnits.length === 0) {
       setError('Au moins une unité de vente est requise.')
       return
     }
 
-    // ✅ Vérifier qu'il y a exactement une unité de base (facteur 1)
     const baseUnits = saleUnits.filter((u) => u.factor === 1)
     if (baseUnits.length !== 1) {
       setError("Il doit y avoir exactement une unité de base (facteur 1).")
@@ -147,8 +135,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         return
       }
     }
-
-    // Vérifier les doublons de nom
+    
     const names = saleUnits.map((u) => u.name.trim().toLowerCase())
     if (new Set(names).size !== names.length) {
       setError('Les noms des unités de vente doivent être uniques.')
@@ -164,8 +151,12 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         categoryId: form.categoryId || undefined,
         description: form.description.trim() || undefined,
         purchasePrice: Math.round(form.purchasePrice),
-        sellingPrice: Math.round(baseUnit.price), // compatibilité
-        stockQuantity: Number(form.stockQuantity),
+        sellingPrice: Math.round(baseUnit.price),
+        // ✅ En édition, on réenvoie l'ancienne valeur (sera ignorée par le repo)
+        // À la création, on envoie la valeur saisie → mouvement "Stock initial" créé
+        stockQuantity: isEditing
+          ? initialData!.stockQuantity
+          : Number(form.stockQuantity),
         alertThreshold: Math.round(form.alertThreshold),
         unit: form.unit.trim() || 'piece',
         isActive: form.isActive,
@@ -187,7 +178,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
       <h2 className="text-lg font-semibold text-slate-900">
-        {initialData ? 'Modifier le produit' : 'Nouveau produit'}
+        {isEditing ? 'Modifier le produit' : 'Nouveau produit'}
       </h2>
 
       <FormField label="Image" hint="L'image sera compressée automatiquement.">
@@ -283,13 +274,23 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
             onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })}
           />
         </FormField>
-        <FormField label="Stock initial" hint="En unités de base (bouteilles, kg, etc.)">
+        <FormField
+          label={isEditing ? 'Stock actuel' : 'Stock initial'}
+          hint={
+            isEditing
+              ? 'Modifiable uniquement via Stock → Entrée / Sortie (pour la traçabilité).'
+              : 'En unités de base (bouteilles, kg, etc.). Un mouvement « Stock initial » sera créé.'
+          }
+        >
           <Input
             type="number"
             min="0"
             step={saleType === 'weight' ? '0.001' : '1'}
             value={form.stockQuantity}
             onChange={(e) => setForm({ ...form, stockQuantity: Number(e.target.value) })}
+            disabled={isEditing}
+            title={isEditing ? 'Modifiable via Stock → Entrée/Sortie' : undefined}
+            className={isEditing ? 'cursor-not-allowed bg-slate-100 text-slate-500' : ''}
           />
         </FormField>
       </div>
@@ -325,7 +326,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         </FormField>
       </div>
 
-      {/* ✅ Section Unités de vente */}
+      {/* Section Unités de vente */}
       <div className="border-t border-slate-200 pt-4">
         <div className="mb-3 flex items-center justify-between">
           <div>
@@ -357,7 +358,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
                     value={unit.name}
                     onChange={(e) => updateSaleUnit(index, 'name', e.target.value)}
                     placeholder="Ex: Bouteille, Pack de 6, Carton de 24"
-                    disabled={isBaseUnit && initialData !== undefined}
+                    disabled={isBaseUnit && isEditing}
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -435,7 +436,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           Annuler
         </Button>
         <Button type="submit" disabled={saving || compressing}>
-          {saving ? 'Enregistrement...' : initialData ? 'Mettre à jour' : 'Créer'}
+          {saving ? 'Enregistrement...' : isEditing ? 'Mettre à jour' : 'Créer'}
         </Button>
       </div>
     </form>

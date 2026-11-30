@@ -62,7 +62,7 @@ export function Pagination({
               variant={p === currentPage ? 'default' : 'outline'}
               size="sm"
               onClick={() => onPageChange(p as number)}
-              className="min-w-[36px]"
+              className="min-w-9"
             >
               {p}
             </Button>

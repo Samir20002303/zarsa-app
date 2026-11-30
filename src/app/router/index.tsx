@@ -17,6 +17,7 @@ import { SubscriptionGuard } from '@/app/components/SubscriptionGuard'
 import { PinGate } from '@/app/components/PinGate'
 import { AuthGuard } from '@/app/components/AuthGuard'
 import { LoginPage } from '@/app/pages/LoginPage'
+import { StockMovementsPage } from '@/modules/inventory/pages/StockMovementsPage'
 
 export const router = createBrowserRouter([
   // Route publique : login
@@ -57,6 +58,14 @@ export const router = createBrowserRouter([
         element: (
           <PinGate>
             <InventoryPage />
+          </PinGate>
+        ),
+      },
+      {
+        path: 'stock-movements',
+        element: (
+          <PinGate>
+            <StockMovementsPage />
           </PinGate>
         ),
       },
