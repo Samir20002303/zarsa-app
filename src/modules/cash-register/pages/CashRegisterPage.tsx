@@ -54,8 +54,7 @@ export function CashRegisterPage() {
         <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
       )}
 
-      <div className="grid h-[calc(100vh-10rem)] grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="grid gap-4 lg:h-[calc(100vh-10rem)] lg:grid-cols-3">        <div className="lg:col-span-2">
           <ProductGrid
             products={products}
             categories={categories}

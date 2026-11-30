@@ -10,6 +10,8 @@ export interface Settings {
   pinCode?: string
   receiptFooter?: string
   logoBase64?: string
+
+  userId?: ID
     /** Statut de l'abonnement */
   subscriptionStatus?: 'trial' | 'active' | 'expired'
   /** Date de fin d'essai ou d'abonnement (ISO) */
@@ -18,6 +20,7 @@ export interface Settings {
   lastVerifiedAt?: string
   /** Identifiant unique de l'appareil */
   deviceId?: string
+
   createdAt: ISODate
   updatedAt: ISODate
 }

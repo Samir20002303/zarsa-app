@@ -15,14 +15,25 @@ import { CashSessionsPage } from '@/modules/cash-sessions/pages/CashSessionsPage
 import { SubscriptionPage } from '@/modules/settings/pages/SubscriptionPage'
 import { SubscriptionGuard } from '@/app/components/SubscriptionGuard'
 import { PinGate } from '@/app/components/PinGate'
+import { AuthGuard } from '@/app/components/AuthGuard'
+import { LoginPage } from '@/app/pages/LoginPage'
 
 export const router = createBrowserRouter([
+  // Route publique : login
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+
+  // Routes protégées
   {
     path: '/',
     element: (
-      <SubscriptionGuard>
-        <AppLayout />
-      </SubscriptionGuard>
+      <AuthGuard>
+        <SubscriptionGuard>
+          <AppLayout />
+        </SubscriptionGuard>
+      </AuthGuard>
     ),
     children: [
       // 🔓 Routes libres

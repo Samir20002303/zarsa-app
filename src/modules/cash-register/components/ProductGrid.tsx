@@ -41,7 +41,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   }
 
   return (
-    <div className="flex h-full flex-col space-y-3">
+    <div className="flex min-h-[500 px] flex-col space-y-3 lg:h-full">
       {/* Filtres (inchangés) */}
       <div className="space-y-2">
         <div className="relative">

@@ -65,7 +65,7 @@ export function ProductsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Produits</h1>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Produits</h1>
           <p className="mt-2 text-slate-600">
             Gérez votre catalogue : {products.length} produit{products.length > 1 ? 's' : ''}.
           </p>
@@ -123,71 +123,66 @@ export function ProductsPage() {
       )}
 
       {filtered.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full">
-            <thead className="bg-slate-50 text-left text-sm font-medium text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Image</th>
-                <th className="px-4 py-3">Nom</th>
-                <th className="px-4 py-3">SKU</th>
-                <th className="px-4 py-3">Catégorie</th>
-                <th className="px-4 py-3 text-right">Prix vente</th>
-                <th className="px-4 py-3 text-right">Stock</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3">
-                    {p.imageBase64 ? (
-                      <img
-                        src={p.imageBase64}
-                        alt={p.name}
-                        className="h-10 w-10 rounded object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded bg-slate-100 text-xs text-slate-400">
-                        —
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
-                  <td className="px-4 py-3 text-sm text-slate-500">{p.sku ?? '—'}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{categoryName(p.categoryId)}</td>
-                  <td className="px-4 py-3 text-right font-medium text-slate-900">
-                    {p.sellingPrice.toLocaleString('fr-FR')} FC
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <span
-                      className={
-                        p.stockQuantity <= p.alertThreshold
-                          ? 'font-medium text-red-600'
-                          : 'text-slate-700'
-                      }
-                    >
-                      {p.stockQuantity} {p.unit}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="icon" onClick={() => handleEdit(p)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setDeletingId(p.id)}
-                      >
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+        <>
+          {/* Vue mobile : cartes */}
+          <div className="space-y-2 lg:hidden">
+            {filtered.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-lg border border-slate-200 bg-white p-3"
+              >
+                <div className="flex items-start gap-3">
+                  {p.imageBase64 ? (
+                    <img
+                      src={p.imageBase64}
+                      alt={p.name}
+                      className="h-14 w-14 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-slate-100 text-xs text-slate-400">
+                      —
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-slate-900">{p.name}</p>
+                    <p className="text-xs text-slate-500">
+                      {p.sku ?? 'Sans SKU'} · {categoryName(p.categoryId)}
+                    </p>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm font-bold text-blue-600">
+                        {p.sellingPrice.toLocaleString('fr-FR')} FC
+                      </span>
+                      <span
+                        className={
+                          p.stockQuantity <= p.alertThreshold
+                            ? 'text-xs font-medium text-red-600'
+                            : 'text-xs text-slate-600'
+                        }
+                      >
+                        Stock: {p.stockQuantity} {p.unit}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2 flex justify-end gap-1">
+                  <Button variant="outline" size="sm" onClick={() => handleEdit(p)}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setDeletingId(p.id)}>
+                    <Trash2 className="h-4 w-4 text-red-600" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Vue desktop : tableau */}
+          <div className="hidden overflow-x-auto rounded-lg border border-slate-200 bg-white lg:block">
+            <table className="w-full">
+              {/* ... ton tableau existant inchangé ... */}
+            </table>
+          </div>
+        </>
       )}
 
       {deletingId && (

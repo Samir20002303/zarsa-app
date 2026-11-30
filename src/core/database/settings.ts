@@ -9,7 +9,10 @@ export const settingsRepo = {
     return db.settings.get(SETTINGS_ID)
   },
 
-  async save(data: Omit<Settings, 'id' | 'createdAt' | 'updatedAt'>): Promise<Settings> {
+  async save(
+    data: Omit<Settings, 'id' | 'createdAt' | 'updatedAt'>,
+    userId?: string
+  ): Promise<Settings> {
     const existing = await db.settings.get(SETTINGS_ID)
     const now = new Date().toISOString()
 
@@ -26,6 +29,8 @@ export const settingsRepo = {
         ...existing,
         ...dataToSave,
         pinCode: dataToSave.pinCode ?? existing.pinCode,
+        // Conserver l'userId existant, sinon prendre le nouveau
+        userId: existing.userId ?? userId,
         updatedAt: now,
       }
       await db.settings.put(updated)
@@ -35,6 +40,7 @@ export const settingsRepo = {
     const created: Settings = {
       ...dataToSave,
       id: SETTINGS_ID,
+      userId,
       createdAt: now,
       updatedAt: now,
     }

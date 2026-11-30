@@ -14,7 +14,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Tableau de bord</h1>
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Tableau de bord</h1>
         <p className="mt-2 text-slate-600">
           Vue d'ensemble de votre commerce.
         </p>

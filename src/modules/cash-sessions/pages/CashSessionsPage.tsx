@@ -29,7 +29,7 @@ export function CashSessionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Clôture de caisse</h1>
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Clôture de caisse</h1>
         <p className="mt-2 text-slate-600">
           Ouvrez et clôturez votre caisse quotidienne.
         </p>

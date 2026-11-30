@@ -68,7 +68,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Rapports</h1>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Rapports</h1>
           <p className="mt-2 text-slate-600">{range.label}</p>
         </div>
         <div className="flex items-center gap-2">

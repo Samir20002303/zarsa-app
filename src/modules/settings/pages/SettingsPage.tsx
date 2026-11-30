@@ -195,7 +195,7 @@ function SettingsForm({
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Paramètres du commerce</h1>
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Paramètres du commerce</h1>
         <p className="mt-2 text-slate-600">
           Ces informations apparaîtront sur vos reçus et vos rapports.
         </p>

@@ -1,5 +1,52 @@
-import { db } from '@/core/database'
-import { now } from '@/core/database/helpers'
+import { doc, getDoc } from 'firebase/firestore'
+import { db as firestore } from '@/core/firebase/config'
+
+export interface UserAccessInfo {
+  active: boolean
+  email: string | null
+  shopName: string | null
+  lastSeenAt: string | null
+}
+
+/**
+ * Vérifie si l'utilisateur est actif dans Firestore.
+ * Lecture du document users/{uid}.
+ * - Si le document n'existe pas → active: false (compte inconnu)
+ * - Si active: false → l'utilisateur est bloqué
+ * - Si active: true → l'utilisateur peut utiliser l'app
+ */
+export async function checkUserAccess(uid: string): Promise<UserAccessInfo> {
+  try {
+    const userDoc = await getDoc(doc(firestore, 'users', uid))
+
+    if (!userDoc.exists()) {
+      return {
+        active: false,
+        email: null,
+        shopName: null,
+        lastSeenAt: null,
+      }
+    }
+
+    const data = userDoc.data()
+    return {
+      active: data.active === true,
+      email: data.email ?? null,
+      shopName: data.shopName ?? null,
+      lastSeenAt: data.lastSeenAt?.toDate?.()?.toISOString() ?? null,
+    }
+  } catch (err) {
+    // En cas d'erreur réseau (hors ligne), on laisse passer pour ne pas bloquer
+    // le commerçant qui n'a pas Internet. La vérification sera refaite plus tard.
+    console.error('Erreur checkUserAccess :', err)
+    return {
+      active: true, // ⚠️ Tolérance hors ligne : on laisse passer
+      email: null,
+      shopName: null,
+      lastSeenAt: null,
+    }
+  }
+}
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired'
 
@@ -11,54 +58,14 @@ export interface SubscriptionInfo {
 }
 
 /**
- * Vérifie le statut d'abonnement.
- * Version MVP : retourne toujours 'active' (pas de blocage).
- * Version post-MVP : interroge Firebase.
+ * @deprecated Le plan n'utilise plus l'abonnement. Retourne toujours 'active'.
+ * Utilisez checkUserAccess() à la place.
  */
 export async function checkSubscription(): Promise<SubscriptionInfo> {
-  const settings = await db.settings.get('main')
-  
-  // MVP : si pas de statut, on considère l'abonnement actif
-  if (!settings?.subscriptionStatus) {
-    return {
-      status: 'active',
-      endDate: null,
-      lastVerifiedAt: now(),
-      daysRemaining: null,
-    }
-  }
-
-  const endDate = settings.subscriptionEndDate ?? null
-  const lastVerifiedAt = settings.lastVerifiedAt ?? null
-  
-  let daysRemaining: number | null = null
-  if (endDate) {
-    const diff = new Date(endDate).getTime() - Date.now()
-    daysRemaining = Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)))
-  }
-
   return {
-    status: settings.subscriptionStatus,
-    endDate,
-    lastVerifiedAt,
-    daysRemaining,
+    status: 'active',
+    endDate: null,
+    lastVerifiedAt: new Date().toISOString(),
+    daysRemaining: null,
   }
-}
-
-/**
- * Active un abonnement (appelé manuellement après paiement).
- */
-export async function activateSubscription(days = 30): Promise<void> {
-  const settings = await db.settings.get('main')
-  if (!settings) throw new Error('Paramètres du commerce introuvables.')
-  
-  const endDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
-  
-  await db.settings.put({
-    ...settings,
-    subscriptionStatus: 'active',
-    subscriptionEndDate: endDate,
-    lastVerifiedAt: now(),
-    updatedAt: now(),
-  })
 }
