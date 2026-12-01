@@ -36,9 +36,18 @@ interface SidebarProps {
   isOpen: boolean
   onClose: () => void
 }
+
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
+  // ✅ Fermer la sidebar au clic sur un lien SEULEMENT sur mobile
+  function handleNavClick() {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      onClose()
+    }
+  }
+
   return (
     <>
+      {/* Overlay mobile uniquement */}
       {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
@@ -48,7 +57,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -70,7 +79,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={onClose}
+                onClick={handleNavClick}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',

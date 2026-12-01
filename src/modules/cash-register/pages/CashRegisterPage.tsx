@@ -54,7 +54,13 @@ export function CashRegisterPage() {
         <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
       )}
 
-        <div className="grid gap-4 lg:h-[calc(100vh-10rem)] lg:grid-cols-3">        <div className="lg:col-span-2">
+      {/*
+        Mobile : produits (55dvh) en haut + panier (40dvh) en bas, tous deux scrollables
+        Desktop : produits (2/3) à gauche + panier (1/3) à droite, hauteur totale fixe
+      */}
+      <div className="grid gap-4 lg:h-[calc(100vh-10rem)] lg:grid-cols-3">
+        {/* Produits */}
+        <div className="h-[55dvh] min-h-0 lg:col-span-2 lg:h-full">
           <ProductGrid
             products={products}
             categories={categories}
@@ -62,7 +68,8 @@ export function CashRegisterPage() {
           />
         </div>
 
-        <div>
+        {/* Panier : collé en bas sur mobile, à droite sur desktop */}
+        <div className="h-[40dvh] min-h-0 lg:h-full">
           <Cart
             items={cart.items}
             subtotal={cart.subtotal}

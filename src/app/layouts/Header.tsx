@@ -43,11 +43,13 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:gap-4 sm:px-4 lg:h-16 lg:px-6">
+      {/* ✅ Bouton hamburger visible sur TOUS les écrans (mobile + desktop) */}
       <Button
         variant="outline"
         size="icon"
-        className="shrink-0 lg:hidden"
+        className="shrink-0"
         onClick={onMenuClick}
+        title="Ouvrir / fermer le menu"
       >
         <Menu className="h-5 w-5" />
       </Button>

@@ -1,7 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Search, Package, X } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { Pagination } from '@/shared/components/Pagination'
+import { usePagination } from '@/shared/hooks/usePagination'
 import type { Product, Category, SaleUnit } from '@/shared/types'
 
 interface ProductGridProps {
@@ -30,20 +32,34 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
       })
   }, [products, search, filterCategory])
 
+  // ✅ Pagination : 12 produits par page
+  const {
+    currentPage,
+    setPage,
+    resetPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedProducts,
+  } = usePagination(filtered, 10)
+
+  // Reset la page quand la recherche ou le filtre change
+  useEffect(() => {
+    resetPage()
+  }, [search, filterCategory, resetPage])
+
   function handleProductClick(product: Product) {
-    // Si une seule unité de vente, ajouter directement
     if (product.saleUnits.length === 1) {
       onAddProductWithUnit(product, product.saleUnits[0], 1)
       return
     }
-    // Sinon, ouvrir le dialogue de choix d'unité
     setUnitDialog(product)
   }
 
   return (
-    <div className="flex min-h-[500 px] flex-col space-y-3 lg:h-full">
-      {/* Filtres (inchangés) */}
-      <div className="space-y-2">
+    <div className="flex h-full flex-col space-y-3">
+      {/* Filtres (fixes, ne scrollent pas) */}
+      <div className="shrink-0 space-y-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -81,8 +97,8 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
         </div>
       </div>
 
-      {/* Grille */}
-      <div className="flex-1 overflow-y-auto">
+      {/* Grille scrollable */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="flex h-full items-center justify-center text-slate-400">
             <div className="text-center">
@@ -92,7 +108,8 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {filtered.map((p) => {
+            {/* ✅ paginatedProducts au lieu de filtered */}
+            {paginatedProducts.map((p) => {
               const baseUnit = p.saleUnits.find((u) => u.factor === 1)
               return (
                 <button
@@ -131,6 +148,19 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
           </div>
         )}
       </div>
+
+      {/* ✅ Pagination fixe en bas */}
+      {totalPages > 1 && (
+        <div className="shrink-0">
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
 
       {/* Dialogue de choix d'unité */}
       {unitDialog && (
