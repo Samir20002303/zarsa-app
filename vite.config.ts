@@ -62,4 +62,17 @@ export default defineConfig({
     host: true,
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('firebase')) return 'firebase'
+          if (id.includes('recharts')) return 'recharts'
+          return undefined
+        },
+      },
+    },
+    chunkSizeWarningLimit: 800,
+  },
 })
