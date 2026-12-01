@@ -61,6 +61,7 @@ const CashSessionsPage = lazy(() =>
 function withSuspense(component: ReactNode) {
   return <Suspense fallback={<PageLoader />}>{component}</Suspense>
 }
+ 
 
 export const router = createBrowserRouter([
   {

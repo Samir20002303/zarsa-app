@@ -44,19 +44,27 @@ export function LoginPage() {
       }
       navigate('/')
     } catch (err) {
-      const code = (err as { code?: string }).code
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
-        setError('Email ou mot de passe incorrect.')
-      } else if (code === 'auth/email-already-in-use') {
-        setError('Un compte existe déjà avec cet email.')
-      } else if (code === 'auth/invalid-email') {
-        setError('Adresse email invalide.')
-      } else if (code === 'auth/weak-password') {
-        setError('Mot de passe trop faible (6 caractères minimum).')
-      } else {
-        setError('Erreur : ' + (err as Error).message)
+        const code = (err as { code?: string }).code
+        
+        if (code === 'auth/network-request-failed') {
+          setError(
+            'Pas de connexion Internet. Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez.'
+          )
+        } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+          setError('Email ou mot de passe incorrect.')
+        } else if (code === 'auth/email-already-in-use') {
+          setError('Un compte existe déjà avec cet email.')
+        } else if (code === 'auth/invalid-email') {
+          setError('Adresse email invalide.')
+        } else if (code === 'auth/weak-password') {
+          setError('Mot de passe trop faible (6 caractères minimum).')
+        } else if (code === 'auth/too-many-requests') {
+          setError('Trop de tentatives. Attendez quelques minutes avant de réessayer.')
+        } else {
+          setError('Erreur : ' + (err as Error).message)
+        }
       }
-    } finally {
+     finally {
       setLoading(false)
     }
   }
