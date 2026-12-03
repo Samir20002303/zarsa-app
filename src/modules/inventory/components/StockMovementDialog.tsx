@@ -58,8 +58,8 @@ export function StockMovementDialog({ product, type, onClose, onSuccess }: Stock
             <label className="block text-sm font-medium text-slate-700">Quantité *</label>
             <input
               type="number"
-              min="1"
-              step="1"
+              min="0.001"
+              step="0.001"
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
