@@ -174,6 +174,15 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       setSaving(false)
     }
   }
+  if (!isEditing && form.stockQuantity < 0) {
+    setError('Le stock initial ne peut pas être négatif.')
+    return
+  }
+
+  if (form.alertThreshold <= 0) {
+    setError("Le seuil d'alerte doit être supérieur à zéro.")
+    return
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
@@ -276,6 +285,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         </FormField>
         <FormField
           label={isEditing ? 'Stock actuel' : 'Stock initial'}
+          required
           hint={
             isEditing
               ? 'Modifiable uniquement via Stock → Entrée / Sortie (pour la traçabilité).'
@@ -296,11 +306,11 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Seuil d'alerte">
+        <FormField label="Seuil d'alerte" required>
           <Input
             type="number"
-            min="0"
-            step="0.01"
+            min="1"
+            step="1"
             value={form.alertThreshold}
             onChange={(e) => setForm({ ...form, alertThreshold: Number(e.target.value) })}
           />
