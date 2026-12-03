@@ -10,6 +10,8 @@ import { useEffect } from 'react'
 import { Pagination } from '@/shared/components/Pagination'
 import { usePagination } from '@/shared/hooks/usePagination'
 
+import { formatStock } from '@/shared/lib/formatStock'
+
 export function ProductsPage() {
   const { products, isLoading, create, update, remove } = useProducts()
   const { categories } = useCategories()
@@ -179,7 +181,7 @@ export function ProductsPage() {
                             : 'text-xs text-slate-600'
                         }
                       >
-                        Stock: {p.stockQuantity} {p.unit}
+                        Stock: {formatStock(p.stockQuantity, p.unit)}
                       </span>
                     </div>
                   </div>
@@ -252,7 +254,7 @@ export function ProductsPage() {
                               : 'text-slate-700'
                           }
                         >
-                          {p.stockQuantity} {p.unit}
+                          {formatStock(p.stockQuantity, p.unit)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">

@@ -13,6 +13,7 @@ export function usePinLock() {
 
   const isLoading = settings === undefined
   const pinCode = settings?.pinCode
+  const pinEnabled = settings?.pinEnabled ?? !!pinCode // par défaut : activé si PIN configuré
 
   const [isSessionUnlocked, setIsSessionUnlocked] = useState<boolean>(() => {
     if (typeof sessionStorage === 'undefined') return false
@@ -20,7 +21,9 @@ export function usePinLock() {
   })
 
   const hasPin = !!pinCode
-  const isLocked = hasPin && !isSessionUnlocked
+  // Le PIN protège seulement si activé ET configuré
+  const isProtected = pinEnabled && hasPin
+  const isLocked = isProtected && !isSessionUnlocked
 
   const unlock = useCallback(
     async (pin: string): Promise<boolean> => {
@@ -42,6 +45,8 @@ export function usePinLock() {
 
   return {
     hasPin,
+    pinEnabled,
+    isProtected,
     isLocked,
     isUnlocked: !isLocked,
     isLoading,

@@ -5,6 +5,7 @@ import { Input } from '@/shared/components/ui/input'
 import { Pagination } from '@/shared/components/Pagination'
 import { usePagination } from '@/shared/hooks/usePagination'
 import type { Product, Category, SaleUnit } from '@/shared/types'
+import { formatStock } from '@/shared/lib/formatStock'
 
 interface ProductGridProps {
   products: Product[]
@@ -135,7 +136,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                     {(baseUnit?.price ?? p.sellingPrice).toLocaleString('fr-FR')} FC
                   </p>
                   <p className="text-xs text-slate-500">
-                    Stock: {p.stockQuantity} {p.unit}
+                    Stock: {formatStock(p.stockQuantity, p.unit)}
                   </p>
                   {p.saleUnits.length > 1 && (
                     <span className="mt-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">

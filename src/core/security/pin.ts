@@ -53,3 +53,26 @@ export async function verifyPin(pin: string, storedHash: string): Promise<boolea
 export function isPinHashed(value: string | undefined): boolean {
   return typeof value === 'string' && value.startsWith(PIN_HASH_PREFIX)
 }
+
+/**
+ * Génère un code de récupération lisible (format ZARSA-XXXX-XXXX).
+ * Ce code est affiché UNE SEULE FOIS à la création du PIN.
+ * Le commerçant doit le noter. Il permet de réinitialiser le PIN s'il l'oublie.
+ */
+export function generateRecoveryCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // sans I, O, 0, 1 (confusion)
+  const block = () =>
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  return `ZARSA-${block()}-${block()}`
+}
+
+/**
+ * Vérifie un code de récupération contre son hash stocké.
+ * On réutilise hashPin/verifyPin car c'est la même logique SHA-256.
+ */
+export async function verifyRecoveryCode(
+  code: string,
+  storedHash: string
+): Promise<boolean> {
+  return verifyPin(code.trim().toUpperCase(), storedHash)
+}

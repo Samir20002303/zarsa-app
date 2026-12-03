@@ -150,7 +150,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         barcode: form.barcode.trim() || undefined,
         categoryId: form.categoryId || undefined,
         description: form.description.trim() || undefined,
-        purchasePrice: Math.round(form.purchasePrice),
+        purchasePrice: Number(form.purchasePrice), 
         sellingPrice: Math.round(baseUnit.price),
         // ✅ En édition, on réenvoie l'ancienne valeur (sera ignorée par le repo)
         // À la création, on envoie la valeur saisie → mouvement "Stock initial" créé
@@ -165,7 +165,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         saleUnits: saleUnits.map((u) => ({
           name: u.name.trim(),
           factor: Number(u.factor),
-          price: Math.round(Number(u.price)),
+          price: Number(u.price),
         })),
       })
     } catch (err) {
@@ -269,7 +269,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           <Input
             type="number"
             min="0"
-            step="1"
+            step="0.01"
             value={form.purchasePrice}
             onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })}
           />
@@ -300,7 +300,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           <Input
             type="number"
             min="0"
-            step="1"
+            step="0.01"
             value={form.alertThreshold}
             onChange={(e) => setForm({ ...form, alertThreshold: Number(e.target.value) })}
           />
@@ -380,7 +380,7 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
                   <Input
                     type="number"
                     min="0"
-                    step="1"
+                    step="0.01"
                     value={unit.price}
                     onChange={(e) => updateSaleUnit(index, 'price', Number(e.target.value))}
                   />

@@ -6,6 +6,7 @@ import { Pagination } from '@/shared/components/Pagination'
 import { usePagination } from '@/shared/hooks/usePagination'
 import { StockMovementDialog } from '../components/StockMovementDialog'
 import type { Product } from '@/shared/types'
+import { formatStock } from '@/shared/lib/formatStock'
 
 export function InventoryPage() {
   const { products, isLoading } = useProducts()
@@ -132,7 +133,7 @@ export function InventoryPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-slate-900">{p.name}</p>
                       <p className="text-xs text-slate-500">
-                        Stock : {p.stockQuantity} {p.unit}
+                        Stock : {formatStock(p.stockQuantity, p.unit)}
                         {eq && ` · ${eq.quantity} × ${eq.unitName}`}
                       </p>
                       <div className="mt-1 flex items-center justify-between">
@@ -217,7 +218,7 @@ export function InventoryPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-slate-900">
-                        {p.stockQuantity} {p.unit}
+                        {formatStock(p.stockQuantity, p.unit)}
                       </td>
                       <td className="px-4 py-3 text-right text-slate-500">
                         {eq ? `${eq.quantity} × ${eq.unitName}` : '—'}

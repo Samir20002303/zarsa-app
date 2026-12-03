@@ -50,14 +50,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Overlay mobile uniquement */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-55 bg-black/50 lg:hidden"
           onClick={onClose}
         />
       )}
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200',
+          'fixed inset-y-0 left-0 z-55 flex w-64 flex-col bg-slate-900 text-slate-100 transition-transform duration-200',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

@@ -21,6 +21,12 @@ export interface Settings {
   /** Identifiant unique de l'appareil */
   deviceId?: string
 
+  pinEnabled?: boolean
+  /** Hash du code de récupération PIN (affiché une fois à la création) */
+  pinRecoveryCodeHash?: string
+  /** Date de la dernière sauvegarde */
+  lastBackupAt?: ISODate
+
   createdAt: ISODate
   updatedAt: ISODate
 }

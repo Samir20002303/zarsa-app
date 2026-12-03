@@ -11,7 +11,7 @@ export function AppLayout() {
   })
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-slate-100">
+    <div className="flex min-h-screen bg-slate-100">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* ✅ Le contenu est décalé de 16rem (64 = w-64) quand la sidebar est ouverte sur desktop */}
@@ -20,7 +20,7 @@ export function AppLayout() {
           sidebarOpen ? 'lg:pl-64' : 'lg:pl-0'
         }`}
       >
-        <Header onMenuClick={() => setSidebarOpen((v) => !v)} />
+          <Header onMenuClick={() => setSidebarOpen((v) => !v)} />
 
         <main className="flex-1 overflow-x-hidden p-3 sm:p-4 lg:p-6">
           <Outlet />
