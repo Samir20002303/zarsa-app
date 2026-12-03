@@ -6,6 +6,7 @@ import { Pagination } from '@/shared/components/Pagination'
 import { usePagination } from '@/shared/hooks/usePagination'
 import type { Product, Category, SaleUnit } from '@/shared/types'
 import { formatStock } from '@/shared/lib/formatStock'
+import { getQuantityStep, getQuantityMin } from '@/shared/lib/unitUtils'
 
 interface ProductGridProps {
   products: Product[]
@@ -238,8 +239,8 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
             <label className="block text-sm font-medium text-slate-700">Quantité</label>
             <Input
               type="number"
-              min="1"
-              step={selectedUnit.factor < 1 ? '0.001' : '1'}
+              min={getQuantityMin(product.unit)}
+              step={getQuantityStep(product.unit)}
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
               className="mt-1"

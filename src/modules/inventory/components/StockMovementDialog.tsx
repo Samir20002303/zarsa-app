@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { applyStockChange } from '@/core/services/stockService'
 import type { Product, StockMovementType } from '@/shared/types'
+import { getQuantityStep, getQuantityMin } from '@/shared/lib/unitUtils'
 
 interface StockMovementDialogProps {
   product: Product
@@ -9,6 +10,8 @@ interface StockMovementDialogProps {
   onClose: () => void
   onSuccess: () => void
 }
+
+
 
 export function StockMovementDialog({ product, type, onClose, onSuccess }: StockMovementDialogProps) {
   const [quantity, setQuantity] = useState(1)
@@ -58,8 +61,8 @@ export function StockMovementDialog({ product, type, onClose, onSuccess }: Stock
             <label className="block text-sm font-medium text-slate-700">Quantité *</label>
             <input
               type="number"
-              min="0.001"
-              step="0.001"
+              min={getQuantityMin(product.unit)}
+              step={getQuantityStep(product.unit)}
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
