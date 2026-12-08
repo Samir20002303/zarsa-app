@@ -42,7 +42,7 @@ export function ProductsPage() {
     totalPages,
     totalItems,
     paginatedItems: paginatedProducts,
-  } = usePagination(filtered, 3)
+  } = usePagination(filtered, 15)
 
 
   useEffect(() => {

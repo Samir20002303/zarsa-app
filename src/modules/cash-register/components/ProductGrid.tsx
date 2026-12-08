@@ -1,12 +1,16 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Search, Package, X } from 'lucide-react'
+import { Search, Package, X, Grid3x3, List } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Pagination } from '@/shared/components/Pagination'
 import { usePagination } from '@/shared/hooks/usePagination'
 import type { Product, Category, SaleUnit } from '@/shared/types'
+
 import { formatStock } from '@/shared/lib/formatStock'
 import { getQuantityStep, getQuantityMin } from '@/shared/lib/unitUtils'
+
+type ViewMode = 'grid' | 'list'
+const VIEW_MODE_KEY = 'pos-product-view'
 
 interface ProductGridProps {
   products: Product[]
@@ -18,6 +22,21 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('')
   const [unitDialog, setUnitDialog] = useState<Product | null>(null)
+
+  // ✅ Mode d'affichage (grille / liste), persisté dans localStorage
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    if (typeof localStorage === 'undefined') return 'grid'
+    const saved = localStorage.getItem(VIEW_MODE_KEY)
+    return saved === 'list' ? 'list' : 'grid'
+  })
+
+  useEffect(() => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(VIEW_MODE_KEY, viewMode)
+    }
+  }, [viewMode])
+
+  
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -62,16 +81,47 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
     <div className="flex h-full flex-col space-y-3">
       {/* Filtres (fixes, ne scrollent pas) */}
       <div className="shrink-0 space-y-2">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un produit..."
-            className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
+
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher un produit..."
+              className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+ {/* ✅ Toggle Grille / Liste */}
+          <div className="flex rounded-md border border-slate-300 bg-white">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`px-2 py-1 transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-50'
+              } rounded-l-md`}
+              title="Vue grille"
+            >
+              <Grid3x3 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`px-2 py-1 transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-50'
+              } rounded-r-md`}
+              title="Vue liste"
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+
         <div className="flex flex-wrap gap-1">
           <button
             onClick={() => setFilterCategory('')}
@@ -108,7 +158,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
               <p className="mt-2 text-sm">Aucun produit disponible</p>
             </div>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {/* ✅ paginatedProducts au lieu de filtered */}
             {paginatedProducts.map((p) => {
@@ -144,6 +194,50 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                       {p.saleUnits.length} formats
                     </span>
                   )}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          /* ✅ Vue liste (lignes compactes) */
+          <div className="space-y-1">
+            {paginatedProducts.map((p) => {
+              const baseUnit = p.saleUnits.find((u) => u.factor === 1)
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => handleProductClick(p)}
+                  className="flex w-full items-center gap-3 rounded-md border border-slate-200 bg-white p-2 text-left transition-all hover:border-blue-500 hover:shadow-sm active:scale-[0.99]"
+                >
+                  {p.imageBase64 ? (
+                    <img
+                      src={p.imageBase64}
+                      alt={p.name}
+                      className="h-10 w-10 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-slate-100">
+                      <Package className="h-5 w-5 text-slate-400" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {p.name}
+                      {p.saleUnits.length > 1 && (
+                        <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                          {p.saleUnits.length} formats
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {p.sku ?? 'Sans SKU'} · Stock: {p.stockQuantity} {p.unit}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold text-blue-600">
+                      {(baseUnit?.price ?? p.sellingPrice).toLocaleString('fr-FR')} FC
+                    </p>
+                  </div>
                 </button>
               )
             })}

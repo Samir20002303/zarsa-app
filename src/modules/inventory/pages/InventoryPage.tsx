@@ -1,5 +1,5 @@
 ﻿import { useState, useMemo, useEffect } from 'react'
-import { ArrowDownCircle, ArrowUpCircle, AlertTriangle, Package } from 'lucide-react'
+import { ArrowDownCircle, ArrowUpCircle, AlertTriangle, Package, Search } from 'lucide-react'
 import { useProducts } from '@/shared/hooks/useProducts'
 import { Button } from '@/shared/components/ui/button'
 import { Pagination } from '@/shared/components/Pagination'
@@ -11,6 +11,21 @@ import { formatStock } from '@/shared/lib/formatStock'
 export function InventoryPage() {
   const { products, isLoading } = useProducts()
   const [dialog, setDialog] = useState<{ product: Product; type: 'in' | 'out' } | null>(null)
+  const [search, setSearch] = useState('')
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim()
+    return products
+      .filter((p) => p.isActive)
+      .filter((p) => {
+        const matchSearch =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.sku ?? '').toLowerCase().includes(q) ||
+          (p.barcode ?? '').toLowerCase().includes(q)
+        return matchSearch
+      })
+  }, [products, search])
 
   const stats = useMemo(() => {
     let purchaseValue = 0
@@ -38,11 +53,11 @@ export function InventoryPage() {
     totalPages,
     totalItems,
     paginatedItems: paginatedProducts,
-  } = usePagination(products, 15)
+  } = usePagination(filtered, 15)
 
   useEffect(() => {
     resetPage()
-  }, [products.length, resetPage])
+  }, [search, products.length, resetPage])
 
   function getStatus(p: Product) {
     if (p.stockQuantity === 0) return { label: 'Rupture', color: 'bg-red-100 text-red-700' }
@@ -94,6 +109,19 @@ export function InventoryPage() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-600">Ruptures</p>
           <p className="mt-1 text-2xl font-bold text-red-700">{stats.outOfStock}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher par nom, SKU ou code-barres..."
+            className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
         </div>
       </div>
 
