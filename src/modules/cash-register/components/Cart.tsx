@@ -11,6 +11,7 @@ interface CartProps {
   onRemove: (productId: string, unitSold: string) => void
   onClear: () => void
   onCheckout: () => void
+  bonusCount?: number
 }
 
 export function Cart({
@@ -18,6 +19,7 @@ export function Cart({
   subtotal,
   total,
   itemCount,
+  bonusCount = 0,
   onUpdateQuantity,
   onRemove,
   onClear,
@@ -141,12 +143,18 @@ export function Cart({
           </div>
         </div>
         <Button
-          className="mt-3 w-full"
+          className={`mt-3 w-full ${bonusCount > 0 ? 'bg-orange-500 hover:bg-orange-600' : ''}`}
           disabled={items.length === 0}
           size="lg"
           onClick={onCheckout}
         >
-          Encaisser
+          {bonusCount > 0 ? (
+            <>
+              Encaisser · 🎁 {bonusCount} bonus
+            </>
+          ) : (
+            'Encaisser'
+          )}
         </Button>
       </div>
     </div>

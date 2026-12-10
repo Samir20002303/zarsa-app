@@ -11,6 +11,7 @@ export interface SaleItem {
 
   unitSold: string
   quantityInBaseUnit: number
+  quantityToGive?: number
 }
 
 export interface Sale {

@@ -49,6 +49,7 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
       subtotal: item.subtotal,
       unitSold: item.unitSold,
       quantityInBaseUnit: item.quantityInBaseUnit,
+      quantityToGive: item.quantityToGive,
     }))
 
     const sale: Sale = {

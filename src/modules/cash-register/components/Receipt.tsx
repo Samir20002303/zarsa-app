@@ -23,6 +23,11 @@ export function Receipt({ sale, settings, onClose }: ReceiptProps) {
   const shopPhone = settings?.shopPhone ?? ''
   const footer = settings?.receiptFooter ?? 'Merci de votre visite !'
 
+  // ✅ Calculer les bonus
+  const bonusItems = sale.items.filter(
+    (item) => (item.quantityToGive ?? item.quantity) > item.quantity
+  )
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-sm rounded-lg bg-white shadow-xl">
@@ -54,22 +59,70 @@ export function Receipt({ sale, settings, onClose }: ReceiptProps) {
               </tr>
             </thead>
             <tbody>
-              {sale.items.map((item) => (
-                <tr key={item.id}>
-                  <td className="py-1 text-left">
-                    {item.productName}
-                    {/* ✅ Afficher l'unité vendue */}
-                    {item.unitSold && (
-                      <span className="block text-xs text-slate-500">({item.unitSold})</span>
-                    )}
-                  </td>
-                  <td className="py-1 text-right">{item.quantity}</td>
-                  <td className="py-1 text-right">{item.unitPrice.toLocaleString('fr-FR')}</td>
-                  <td className="py-1 text-right">{item.subtotal.toLocaleString('fr-FR')}</td>
-                </tr>
-              ))}
+              {sale.items.map((item) => {
+                const toGive = item.quantityToGive ?? item.quantity
+                const offered = toGive - item.quantity
+
+                return (
+                  <tr key={item.id}>
+                    <td className="py-1 text-left">
+                      {item.productName}
+                      {item.unitSold && (
+                        <span className="block text-[10px] text-slate-500">
+                          ({item.unitSold})
+                        </span>
+                      )}
+                    </td>
+                    {/* ✅ Affiche la quantité à donner (avec bonus) */}
+                    <td className="py-1 text-right">
+                      {offered > 0 ? (
+                        <>
+                          <div className="font-bold">{toGive}</div>
+                          <div className="text-[10px] text-green-600">
+                            ({item.quantity} + {offered})
+                          </div>
+                        </>
+                      ) : (
+                        item.quantity
+                      )}
+                    </td>
+                    <td className="py-1 text-right">
+                      {item.unitPrice.toLocaleString('fr-FR')}
+                    </td>
+                    <td className="py-1 text-right">
+                      {item.subtotal.toLocaleString('fr-FR')}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
+
+          {/* ✅ Section bonus */}
+          {bonusItems.length > 0 && (
+            <div className="my-2 rounded-md border-2 border-orange-300 bg-orange-50 p-2">
+              <p className="text-center text-xs font-bold text-orange-700">
+                🎁 À DONNER AU CLIENT
+              </p>
+              <ul className="mt-1 space-y-0.5 text-xs text-orange-800">
+                {bonusItems.map((item) => {
+                  const toGive = item.quantityToGive ?? item.quantity
+                  const offered = toGive - item.quantity
+                  return (
+                    <li key={item.id} className="flex justify-between">
+                      <span>{item.productName}</span>
+                      <span className="font-bold">
+                        {toGive} {item.unitSold}
+                        <span className="ml-1 font-normal">
+                          (dont {offered} offert{offered > 1 ? 's' : ''})
+                        </span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="my-2 border-t border-dashed border-slate-300" />
 

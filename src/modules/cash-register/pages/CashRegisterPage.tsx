@@ -21,6 +21,10 @@ export function CashRegisterPage() {
   const [completedSale, setCompletedSale] = useState<Sale | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const bonusCount = cart.items.filter(
+    (item) => (item.quantityToGive ?? item.quantity) > item.quantity
+  ).length
+
   if (loadingProducts) {
     return <div className="p-6 text-slate-500">Chargement...</div>
   }
@@ -75,6 +79,7 @@ export function CashRegisterPage() {
             subtotal={cart.subtotal}
             total={cart.total}
             itemCount={cart.itemCount}
+            bonusCount={bonusCount}
             onUpdateQuantity={cart.updateQuantity}
             onRemove={cart.removeItem}
             onClear={cart.clearCart}
@@ -86,6 +91,7 @@ export function CashRegisterPage() {
       {showPayment && (
         <PaymentDialog
           total={cart.total}
+          items={cart.items}
           onConfirm={handlePaymentConfirm}
           onClose={() => setShowPayment(false)}
         />

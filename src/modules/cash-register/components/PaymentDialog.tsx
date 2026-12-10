@@ -3,10 +3,11 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { FormField } from '@/shared/components/FormField'
 import { useCustomers } from '@/shared/hooks/useCustomers'
-import type { PaymentMethod } from '@/shared/types'
+import type { CartItem, PaymentMethod } from '@/shared/types'
 
 interface PaymentDialogProps {
   total: number
+  items: CartItem[]                    // ✅ ajouté
   onConfirm: (
     method: PaymentMethod,
     amountReceived: number,
@@ -16,13 +17,18 @@ interface PaymentDialogProps {
   onClose: () => void
 }
 
-export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps) {
+export function PaymentDialog({ total, items, onConfirm, onClose }: PaymentDialogProps) {
   const { customers } = useCustomers()
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [amountReceived, setAmountReceived] = useState(total)
   const [customerId, setCustomerId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // ✅ Calculer les bonus à donner
+  const bonusItems = items.filter(
+    (item) => (item.quantityToGive ?? item.quantity) > item.quantity
+  )
 
   const isCredit = method === 'credit'
   const change = Math.max(0, amountReceived - total)
@@ -59,6 +65,37 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
           {total.toLocaleString('fr-FR')} FC
         </p>
 
+        {/* ✅ Section bonus */}
+        {bonusItems.length > 0 && (
+          <div className="mt-3 rounded-md border-2 border-orange-300 bg-orange-50 p-3">
+            <p className="mb-1 text-sm font-bold text-orange-700">
+              🎁 À DONNER AU CLIENT
+            </p>
+            <ul className="space-y-0.5 text-sm text-orange-800">
+              {bonusItems.map((item) => {
+                const toGive = item.quantityToGive ?? item.quantity
+                const offered = toGive - item.quantity
+                return (
+                  <li
+                    key={`${item.productId}-${item.unitSold}`}
+                    className="flex justify-between"
+                  >
+                    <span>{item.productName}</span>
+                    <span className="font-bold">
+                      ×{toGive} {item.unitSold}
+                      {offered > 0 && (
+                        <span className="ml-1 font-normal">
+                          (dont {offered} offert{offered > 1 ? 's' : ''})
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <FormField label="Mode de paiement" required>
             <div className="grid grid-cols-2 gap-2">
@@ -91,7 +128,11 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
             <FormField
               label="Client"
               required
-              hint={customers.length === 0 ? 'Aucun client enregistré. Créez-en un dans la page Clients.' : undefined}
+              hint={
+                customers.length === 0
+                  ? 'Aucun client enregistré. Créez-en un dans la page Clients.'
+                  : undefined
+              }
             >
               <select
                 value={customerId}
@@ -101,7 +142,8 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
                 <option value="">Sélectionner un client</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}{c.phone ? ' — ' + c.phone : ''}
+                    {c.name}
+                    {c.phone ? ' — ' + c.phone : ''}
                   </option>
                 ))}
               </select>
@@ -125,7 +167,9 @@ export function PaymentDialog({ total, onConfirm, onClose }: PaymentDialogProps)
             <div className="rounded-md bg-slate-50 p-3">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Monnaie à rendre</span>
-                <span className={`font-bold ${insufficient ? 'text-red-600' : 'text-green-600'}`}>
+                <span
+                  className={`font-bold ${insufficient ? 'text-red-600' : 'text-green-600'}`}
+                >
                   {insufficient ? '—' : change.toLocaleString('fr-FR') + ' FC'}
                 </span>
               </div>
