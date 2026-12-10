@@ -99,6 +99,21 @@ class PosDatabase extends Dexie {
             item.quantityInBaseUnit = item.quantityInBaseUnit ?? item.quantity
           })
       })
+        // ✅ Version 13 : prix dégressif (champs optionnels, pas de migration de données)
+    this.version(13).stores({
+      settings: 'id',
+      categories: 'id, name',
+      products: 'id, name, sku, barcode, categoryId, isActive',
+      stockMovements: 'id, productId, type, createdAt',
+      sales: 'id, saleNumber, customerId, createdAt',
+      saleItems: 'id, saleId, productId',
+      expenses: 'id, categoryId, date',
+      expenseCategories: 'id, name',
+      customers: 'id, name, phone',
+      payments: 'id, customerId, saleId, createdAt',
+      cashSessions: 'id, openedAt, closedAt',
+      cashMovements: 'id, sessionId, type, createdAt',
+    })
   }
 }
 

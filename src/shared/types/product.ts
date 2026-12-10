@@ -19,4 +19,10 @@ export interface Product {
 
   saleType: SaleType
   saleUnits: SaleUnit[]
+
+    // ✅ Prix dégressif (optionnel)
+  /** Nombre d'unités dans le lot (ex: 3 pour "3 bonbons") */
+  lotSize?: number
+  /** Prix du lot (ex: 50 FC pour "3 bonbons") */
+  lotPrice?: number
 }

@@ -35,6 +35,9 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
     unit: initialData?.unit ?? 'piece',
     isActive: initialData?.isActive ?? true,
     imageBase64: initialData?.imageBase64 ?? '',
+
+    lotSize: initialData?.lotSize ?? 0,
+    lotPrice: initialData?.lotPrice ?? 0,
   })
 
   const [saleUnits, setSaleUnits] = useState<SaleUnit[]>(
@@ -135,10 +138,30 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         return
       }
     }
-    
+
     const names = saleUnits.map((u) => u.name.trim().toLowerCase())
     if (new Set(names).size !== names.length) {
       setError('Les noms des unités de vente doivent être uniques.')
+      return
+    }
+
+    // ✅ Validation du prix dégressif
+    if (form.lotSize > 0 && form.lotPrice <= 0) {
+      setError('Le prix du lot doit être supérieur à 0.')
+      return
+    }
+    if (form.lotPrice > 0 && form.lotSize <= 0) {
+      setError('La taille du lot doit être supérieure à 0.')
+      return
+    }
+
+    // ✅ Validation stock / seuil
+    if (!isEditing && form.stockQuantity < 0) {
+      setError('Le stock initial ne peut pas être négatif.')
+      return
+    }
+    if (form.alertThreshold <= 0) {
+      setError("Le seuil d'alerte doit être supérieur à zéro.")
       return
     }
 
@@ -150,10 +173,8 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
         barcode: form.barcode.trim() || undefined,
         categoryId: form.categoryId || undefined,
         description: form.description.trim() || undefined,
-        purchasePrice: Number(form.purchasePrice), 
+        purchasePrice: Number(form.purchasePrice),
         sellingPrice: Math.round(baseUnit.price),
-        // ✅ En édition, on réenvoie l'ancienne valeur (sera ignorée par le repo)
-        // À la création, on envoie la valeur saisie → mouvement "Stock initial" créé
         stockQuantity: isEditing
           ? initialData!.stockQuantity
           : Number(form.stockQuantity),
@@ -167,6 +188,9 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           factor: Number(u.factor),
           price: Number(u.price),
         })),
+        // ✅ Prix dégressif
+        lotSize: form.lotSize > 0 ? Number(form.lotSize) : undefined,
+        lotPrice: form.lotPrice > 0 ? Number(form.lotPrice) : undefined,
       })
     } catch (err) {
       setError('Erreur : ' + (err as Error).message)
@@ -174,15 +198,15 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
       setSaving(false)
     }
   }
-  if (!isEditing && form.stockQuantity < 0) {
-    setError('Le stock initial ne peut pas être négatif.')
-    return
-  }
+  // if (!isEditing && form.stockQuantity < 0) {
+  //   setError('Le stock initial ne peut pas être négatif.')
+  //   return
+  // }
 
-  if (form.alertThreshold <= 0) {
-    setError("Le seuil d'alerte doit être supérieur à zéro.")
-    return
-  }
+  // if (form.alertThreshold <= 0) {
+  //   setError("Le seuil d'alerte doit être supérieur à zéro.")
+  //   return
+  // }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
@@ -417,6 +441,51 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           💡 Exemple : pour un pack de 6 bouteilles, créez une unité "Pack de 6" avec
           facteur 6. Le stock est toujours géré en unités de base ({form.unit}).
         </p>
+      </div>
+
+      {/* ✅ Section Prix dégressif */}
+      <div className="border-t border-slate-200 pt-4">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-slate-900">Prix dégressif (optionnel)</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Exemple : « 3 pièces pour 50 FC » au lieu de 3 × 25 = 75 FC. Laissez à 0 pour
+            désactiver. Le système applique automatiquement le meilleur prix (quotient + reste).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="Taille du lot" hint="Nombre d'unités dans le lot">
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              value={form.lotSize}
+              onChange={(e) => setForm({ ...form, lotSize: Number(e.target.value) })}
+              placeholder="Ex: 3"
+            />
+          </FormField>
+          <FormField label="Prix du lot (FC)" hint="Prix total pour ce lot">
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              value={form.lotPrice}
+              onChange={(e) => setForm({ ...form, lotPrice: Number(e.target.value) })}
+              placeholder="Ex: 50"
+            />
+          </FormField>
+        </div>
+          {form.lotSize > 1 && form.lotPrice > 0 && (
+            <div className="mt-2 rounded-md bg-blue-50 p-2 text-xs text-blue-700">
+              💡 7 {form.unit} ={' '}
+              {Math.floor(7 / form.lotSize)} × {form.lotSize} {form.unit} ({Math.floor(7 / form.lotSize) * form.lotPrice} FC)
+              {7 % form.lotSize > 0 && (
+                <> + {7 % form.lotSize} {form.unit}</>
+              )}
+            </div>
+          )}
+
+
       </div>
 
       <FormField label="Description">

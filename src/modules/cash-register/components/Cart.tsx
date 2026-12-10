@@ -77,13 +77,26 @@ export function Cart({
                       {item.productName}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {/* ✅ Afficher l'unité vendue */}
                       {item.unitSold} · {item.unitPrice.toLocaleString('fr-FR')} FC × {item.quantity}
                     </p>
+                    {item.lotSize && item.lotPrice && item.quantity >= item.lotSize && (
+                      <p className="text-xs font-medium text-green-600">
+                        Prix dégressif appliqué
+                      </p>
+                    )}
                     {item.unitFactor > 1 && (
                       <p className="text-xs text-slate-400">
                         = {item.quantityInBaseUnit} {item.unit}
                       </p>
+                    )}
+                      {item.quantityToGive > item.quantity && (
+                        <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                          🎁 Donnez {item.quantityToGive}
+                          <span className="text-green-600">
+                            (+{item.quantityToGive - item.quantity} offert{item.quantityToGive - item.quantity > 1 ? 's' : ''})
+                          </span>
+                        </p>
+                      
                     )}
                   </div>
                   <div className="flex items-center gap-1">

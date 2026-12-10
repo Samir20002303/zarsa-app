@@ -6,7 +6,7 @@ export interface CartItem {
   productName: string
   unitPrice: Amount
   quantity: number
-  /** Sous-total = unitPrice × quantity */
+  /** Sous-total = unitPrice × quantity (ou prix dégressif si lot configuré) */
   subtotal: Amount
   /** Image du produit (pour l'affichage) */
   imageBase64?: string
@@ -18,4 +18,10 @@ export interface CartItem {
   unitSold: string
   unitFactor: number
   quantityInBaseUnit: number
+
+  // ✅ Prix dégressif (copié depuis le produit au moment de l'ajout)
+  lotSize?: number
+  lotPrice?: number
+
+  quantityToGive: number
 }
