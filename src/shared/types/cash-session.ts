@@ -11,6 +11,7 @@ export interface CashSession {
   openedAt: ISODate
   closedAt?: ISODate
   notes?: string
+  refunds?: number
 }
 
 export type CashMovementType = 'in' | 'out'

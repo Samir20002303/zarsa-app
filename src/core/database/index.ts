@@ -114,6 +114,26 @@ class PosDatabase extends Dexie {
       cashSessions: 'id, openedAt, closedAt',
       cashMovements: 'id, sessionId, type, createdAt',
     })
+
+        // ✅ Version 14 : statut de vente (completed / cancelled)
+    this.version(14).stores({
+      settings: 'id',
+      categories: 'id, name',
+      products: 'id, name, sku, barcode, categoryId, isActive',
+      stockMovements: 'id, productId, type, createdAt',
+      sales: 'id, saleNumber, customerId, createdAt',
+      saleItems: 'id, saleId, productId',
+      expenses: 'id, categoryId, date',
+      expenseCategories: 'id, name',
+      customers: 'id, name, phone',
+      payments: 'id, customerId, saleId, createdAt',
+      cashSessions: 'id, openedAt, closedAt',
+      cashMovements: 'id, sessionId, type, createdAt',
+    }).upgrade(async (tx) => {
+      await tx.table<Sale>('sales').toCollection().modify((sale) => {
+        sale.status = sale.status ?? 'completed'
+      })
+    })
   }
 }
 

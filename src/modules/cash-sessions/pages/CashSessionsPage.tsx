@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/static-components */
 import { useState } from 'react'
 import { Lock, Unlock } from 'lucide-react'
 import { useCashSessions } from '@/shared/hooks/useCashSessions'
@@ -5,6 +6,8 @@ import { OpenSessionForm } from '../components/OpenSessionForm'
 import { CloseSessionForm } from '../components/CloseSessionForm'
 import { SessionHistory } from '../components/SessionHistory'
 import { CashMovementForm } from '../components/CashMovementForm'
+import { db } from '@/core/database'
+import { useLiveQuery } from 'dexie-react-hooks'
 
 
 export function CashSessionsPage() {
@@ -24,6 +27,28 @@ export function CashSessionsPage() {
   async function handleClose(actualAmount: number, notes?: string) {
     if (!openSession) return
     await close(openSession.id, actualAmount, notes)
+  }
+  function SessionRefundsBadge({ sessionId }: { sessionId: string }) {
+    const refunds = useLiveQuery(
+      () =>
+        db.cashMovements
+          .where('sessionId')
+          .equals(sessionId)
+          .filter((m) => m.type === 'out' && m.reason?.includes('Remboursement'))
+          .toArray(),
+      [sessionId]
+    )
+
+    if (!refunds || refunds.length === 0) return null
+
+    const total = refunds.reduce((sum, m) => sum + m.amount, 0)
+
+    return (
+      <p className="mt-1 text-sm text-orange-600">
+        🔄 {refunds.length} annulation{refunds.length > 1 ? 's' : ''} · -
+        {total.toLocaleString('fr-FR')} FC
+      </p>
+    )
   }
 
   return (
@@ -47,6 +72,7 @@ export function CashSessionsPage() {
               {' · '}
               Fond de caisse : {openSession.openingAmount.toLocaleString('fr-FR')} FC
             </p>
+             <SessionRefundsBadge sessionId={openSession.id} />
           </div>
 
           {/* Bouton mouvement de caisse */}

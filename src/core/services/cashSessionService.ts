@@ -3,6 +3,7 @@ import { generateId, now } from '@/core/database/helpers'
 import type { CashSession } from '@/shared/types'
 
 interface CashSessionSummary {
+  refunds: number
   cashSales: number
   cashExpenses: number
   cashIn: number
@@ -76,7 +77,11 @@ export async function getSessionSummary(session: CashSession): Promise<CashSessi
 
   const theoreticalAmount = session.openingAmount + cashSales + cashIn - cashExpenses - cashOut
 
-  return { cashSales, cashExpenses, cashIn, cashOut, theoreticalAmount }
+  const refunds = movements
+  .filter((m) => m.type === 'out' && m.reason?.includes('Remboursement'))
+  .reduce((sum, m) => sum + m.amount, 0)
+
+  return { cashSales, cashExpenses, cashIn, cashOut, refunds, theoreticalAmount }
 }
 
 /**
@@ -111,7 +116,9 @@ export async function closeCashSession(
       discrepancy,
       cashSales: summary.cashSales,
       cashExpenses: summary.cashExpenses,
+      refunds: summary.refunds,
       closedAt: now(),
+
       notes: notes ? (session.notes ? session.notes + '\n' + notes : notes) : session.notes,
     }
 

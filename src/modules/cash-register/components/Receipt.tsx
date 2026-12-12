@@ -170,7 +170,7 @@ export function Receipt({ sale, settings, onClose }: ReceiptProps) {
         </div>
 
         <div className="flex justify-end gap-2 border-t border-slate-200 p-3">
-          <Button variant="outline" onClick={() => window.print()}>
+          <Button variant="ghost">
             Imprimer
           </Button>
           <Button onClick={onClose}>Fermer</Button>

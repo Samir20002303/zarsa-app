@@ -1,5 +1,7 @@
 ﻿import type { Amount, ID, ISODate, PaymentMethod } from './common'
 
+export type SaleStatus = 'completed' | 'cancelled'
+
 export interface SaleItem {
   id: ID
   saleId: ID
@@ -27,4 +29,9 @@ export interface Sale {
   change: Amount
   isCredit: boolean
   createdAt: ISODate
+
+  // Annulation / remboursement
+  status: SaleStatus
+  cancelledAt?: ISODate
+  cancelReason?: string
 }

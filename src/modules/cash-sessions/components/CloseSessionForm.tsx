@@ -13,6 +13,7 @@ interface Summary {
   cashOut: number
   cashSales: number
   cashExpenses: number
+  refunds: number
   theoreticalAmount: number
 }
 
@@ -77,6 +78,16 @@ export function CloseSessionForm({ session, onClose }: CloseSessionFormProps) {
           </span>
         </div>
 
+        {/* ✅ Remboursements (annulations) */}
+        {summary.refunds > 0 && (
+          <div className="flex justify-between text-sm">
+            <span className="text-slate-600">− Remboursements (annulations)</span>
+            <span className="font-medium text-red-600">
+              {summary.refunds.toLocaleString('fr-FR')} FC
+            </span>
+          </div>
+        )}
+
           {/* NOUVEAU : Apports et retraits */}
         {summary.cashIn > 0 && (
           <div className="flex justify-between text-sm">
@@ -106,6 +117,16 @@ export function CloseSessionForm({ session, onClose }: CloseSessionFormProps) {
             <p className="mt-1">
               Les dépenses en espèces dépassent les entrées. Vérifiez vos dépenses avant de clôturer.
               La clôture reste possible, mais l'écart sera enregistré.
+            </p>
+          </div>
+        )}
+
+        {summary.refunds > 0 && (
+          <div className="mt-3 rounded-md border border-orange-200 bg-orange-50 p-3 text-sm text-orange-700">
+            <p className="font-medium">🔄 Annulations aujourd'hui</p>
+            <p className="mt-1">
+              {summary.refunds.toLocaleString('fr-FR')} FC ont été remboursés suite à des annulations
+              de ventes. Ces montants sont déjà déduits du solde théorique.
             </p>
           </div>
         )}

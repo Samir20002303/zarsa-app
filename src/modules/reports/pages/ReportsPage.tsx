@@ -47,6 +47,7 @@ export function ReportsPage() {
         'Mode paiement': sale.isCredit ? 'Crédit' : 'Espèces',
         'Montant reçu': sale.amountReceived,
         Monnaie: sale.change,
+        Statut: sale.status === 'cancelled' ? 'Annulée' : 'Payée',
       }))
     )
     downloadCSV(`ventes-${period}.csv`, rows)

@@ -7,7 +7,7 @@ import type { CartItem, PaymentMethod } from '@/shared/types'
 
 interface PaymentDialogProps {
   total: number
-  items: CartItem[]                    // ✅ ajouté
+  items: CartItem[]                  
   onConfirm: (
     method: PaymentMethod,
     amountReceived: number,

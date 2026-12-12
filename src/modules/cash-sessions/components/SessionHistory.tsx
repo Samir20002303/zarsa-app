@@ -20,6 +20,7 @@ export function SessionHistory({ sessions }: SessionHistoryProps) {
               <th className="px-4 py-3 text-right">Ouverture</th>
               <th className="px-4 py-3 text-right">Théorique</th>
               <th className="px-4 py-3 text-right">Compté</th>
+              <th className="px-4 py-3 text-right">Annulations</th>
               <th className="px-4 py-3 text-right">Écart</th>
             </tr>
           </thead>
@@ -37,6 +38,15 @@ export function SessionHistory({ sessions }: SessionHistoryProps) {
                 </td>
                 <td className="px-4 py-3 text-right text-slate-700">
                   {s.actualAmount?.toLocaleString('fr-FR') ?? '—'} FC
+                </td>
+                <td className="px-4 py-3 text-right">
+                  {(s.refunds ?? 0) > 0 ? (
+                    <span className="font-medium text-orange-600">
+                      -{(s.refunds ?? 0).toLocaleString('fr-FR')} FC
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span

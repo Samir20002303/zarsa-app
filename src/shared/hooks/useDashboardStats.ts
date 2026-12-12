@@ -122,6 +122,7 @@ function buildChartData(
 export function useDashboardStats(period: DashboardPeriod = '7days') {
   const data = useLiveQuery(async () => {
     const sales = await db.sales.toArray()
+    const activeSales = sales.filter((s) => s.status !== 'cancelled')
     const expenses = await db.expenses.toArray()
     const products = await db.products.toArray()
     const saleItems = await db.saleItems.toArray()
@@ -144,8 +145,8 @@ export function useDashboardStats(period: DashboardPeriod = '7days') {
     // === Filtrer les ventes et dépenses selon la période ===
     const filteredSales =
       startTime === null
-        ? sales
-        : sales.filter((s) => new Date(s.createdAt).getTime() >= startTime!)
+        ? activeSales
+        : activeSales.filter((s) => new Date(s.createdAt).getTime() >= startTime!)
 
     const filteredExpenses =
       startTime === null

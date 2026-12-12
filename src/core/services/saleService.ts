@@ -65,6 +65,7 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
       change,
       isCredit,
       createdAt,
+      status: 'completed'
     }
 
     await db.sales.add(sale)
@@ -94,4 +95,78 @@ export async function createSale(params: CreateSaleParams): Promise<Sale> {
 
     return sale
   })
+}
+
+/**
+ * Annule une vente (uniquement les ventes du jour).
+ * - Remet le stock
+ * - Annule la dette client (si crédit)
+ * - Crée un mouvement de caisse de remboursement (si espèces)
+ * - Marque la vente comme 'cancelled'
+ */
+export async function cancelSale(saleId: string, reason?: string): Promise<Sale> {
+  return db.transaction(
+    'rw',
+    [db.sales, db.products, db.stockMovements, db.customers, db.cashMovements, db.cashSessions],
+    async () => {
+      const sale = await db.sales.get(saleId)
+      if (!sale) throw new Error('Vente introuvable.')
+      if (sale.status === 'cancelled') throw new Error('Cette vente est déjà annulée.')
+
+      // ✅ Vérifier que la vente est du jour
+      const saleDate = new Date(sale.createdAt).toDateString()
+      const today = new Date().toDateString()
+      if (saleDate !== today) {
+        throw new Error('Vous ne pouvez annuler que les ventes du jour.')
+      }
+
+      // ✅ Remettre le stock
+      for (const item of sale.items) {
+        await applyStockChange({
+          productId: item.productId,
+          type: 'in',
+          quantity: item.quantityInBaseUnit,
+          reason: `Annulation vente ${sale.saleNumber}`,
+          saleId,
+        })
+      }
+
+      // ✅ Si crédit, annuler la dette du client
+      if (sale.isCredit && sale.customerId) {
+        const customer = await db.customers.get(sale.customerId)
+        if (customer) {
+          await db.customers.put({
+            ...customer,
+            balance: Math.max(0, customer.balance - sale.total),
+            updatedAt: now(),
+          })
+        }
+      }
+
+      // ✅ Si espèces, créer un mouvement de caisse (remboursement)
+      if (!sale.isCredit) {
+        const openSession = await db.cashSessions.filter((s) => !s.closedAt).first()
+        if (openSession) {
+          await db.cashMovements.add({
+            id: generateId(),
+            sessionId: openSession.id,
+            type: 'out',
+            amount: sale.total,
+            reason: `Remboursement vente ${sale.saleNumber}`,
+            createdAt: now(),
+          } as never)
+        }
+      }
+
+      // ✅ Marquer la vente comme annulée
+      const cancelled: Sale = {
+        ...sale,
+        status: 'cancelled',
+        cancelledAt: now(),
+        cancelReason: reason || undefined,
+      }
+      await db.sales.put(cancelled)
+      return cancelled
+    }
+  )
 }
