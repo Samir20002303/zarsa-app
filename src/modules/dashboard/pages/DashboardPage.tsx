@@ -13,7 +13,7 @@ const PERIODS: { value: DashboardPeriod; label: string }[] = [
 ]
 
 export function DashboardPage() {
-  const [period, setPeriod] = useState<DashboardPeriod>('7days')
+  const [period, setPeriod] = useState<DashboardPeriod>('today')
   const { stats, isLoading } = useDashboardStats(period)
 
   if (isLoading || !stats) {

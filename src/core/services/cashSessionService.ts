@@ -72,14 +72,28 @@ export async function getSessionSummary(session: CashSession): Promise<CashSessi
     .equals(session.id)
     .toArray()
 
-  const cashIn = movements.filter((m) => m.type === 'in').reduce((s, m) => s + m.amount, 0)
-  const cashOut = movements.filter((m) => m.type === 'out').reduce((s, m) => s + m.amount, 0)
-
-  const theoreticalAmount = session.openingAmount + cashSales + cashIn - cashExpenses - cashOut
-
+  // ✅ Remboursements séparés
   const refunds = movements
-  .filter((m) => m.type === 'out' && m.reason?.includes('Remboursement'))
-  .reduce((sum, m) => sum + m.amount, 0)
+    .filter((m) => m.type === 'out' && m.reason?.includes('Remboursement'))
+    .reduce((sum, m) => sum + m.amount, 0)
+
+  const cashIn = movements
+    .filter((m) => m.type === 'in')
+    .reduce((s, m) => s + m.amount, 0)
+
+  // ✅ cashOut = retraits manuels uniquement (hors remboursements)
+  const cashOut = movements
+    .filter((m) => m.type === 'out' && !m.reason?.includes('Remboursement'))
+    .reduce((s, m) => s + m.amount, 0)
+
+  // ✅ Calcul final avec remboursements soustraits séparément
+  const theoreticalAmount =
+    session.openingAmount +
+    cashSales +
+    cashIn -
+    cashExpenses -
+    cashOut -
+    refunds
 
   return { cashSales, cashExpenses, cashIn, cashOut, refunds, theoreticalAmount }
 }
