@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import type { Sale, Settings } from '@/shared/types'
 
@@ -11,12 +11,12 @@ interface ReceiptProps {
 export function Receipt({ sale, settings, onClose }: ReceiptProps) {
   const printRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      window.print()
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [])
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     window.print()
+  //   }, 500)
+  //   return () => clearTimeout(timer)
+  // }, [])
 
   const shopName = settings?.shopName ?? 'Mon Commerce'
   const shopAddress = settings?.shopAddress ?? ''
