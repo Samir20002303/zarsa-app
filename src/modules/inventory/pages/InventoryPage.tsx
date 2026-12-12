@@ -13,11 +13,18 @@ export function InventoryPage() {
   const [dialog, setDialog] = useState<{ product: Product; type: 'in' | 'out' } | null>(null)
   const [search, setSearch] = useState('')
 
+  type StockFilter = 'all' | 'low' | 'out'
+  const [stockFilter, setStockFilter] = useState<StockFilter>('all')
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
     return products
       .filter((p) => p.isActive)
       .filter((p) => {
+        // ✅ Filtre statut stock
+        if (stockFilter === 'out' && p.stockQuantity !== 0) return false
+        if (stockFilter === 'low' && (p.stockQuantity === 0 || p.stockQuantity > p.alertThreshold)) return false
+
         const matchSearch =
           !q ||
           p.name.toLowerCase().includes(q) ||
@@ -25,7 +32,7 @@ export function InventoryPage() {
           (p.barcode ?? '').toLowerCase().includes(q)
         return matchSearch
       })
-  }, [products, search])
+  }, [products, search, stockFilter])
 
   const stats = useMemo(() => {
     let purchaseValue = 0
@@ -57,7 +64,7 @@ export function InventoryPage() {
 
   useEffect(() => {
     resetPage()
-  }, [search, products.length, resetPage])
+  }, [search, products.length, stockFilter, resetPage])
 
   function getStatus(p: Product) {
     if (p.stockQuantity === 0) return { label: 'Rupture', color: 'bg-red-100 text-red-700' }
@@ -122,6 +129,40 @@ export function InventoryPage() {
             placeholder="Rechercher par nom, SKU ou code-barres..."
             className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
+        </div>
+
+        {/* ✅ Filtres statut */}
+        <div className="flex rounded-md border border-slate-300 bg-white p-1">
+          <button
+            onClick={() => setStockFilter('all')}
+            className={`rounded px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              stockFilter === 'all'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Tous
+          </button>
+          <button
+            onClick={() => setStockFilter('low')}
+            className={`rounded px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              stockFilter === 'low'
+                ? 'bg-orange-500 text-white'
+                : 'text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Stock bas
+          </button>
+          <button
+            onClick={() => setStockFilter('out')}
+            className={`rounded px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              stockFilter === 'out'
+                ? 'bg-red-600 text-white'
+                : 'text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Rupture
+          </button>
         </div>
       </div>
 

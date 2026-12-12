@@ -9,6 +9,7 @@ import { Cart } from '../components/Cart'
 import { PaymentDialog } from '../components/PaymentDialog'
 import { Receipt } from '../components/Receipt'
 import type { Sale, PaymentMethod } from '@/shared/types'
+import { AlertTriangle } from 'lucide-react'
 
 export function CashRegisterPage() {
   const { products, isLoading: loadingProducts } = useProducts()
@@ -23,6 +24,14 @@ export function CashRegisterPage() {
 
   const bonusCount = cart.items.filter(
     (item) => (item.quantityToGive ?? item.quantity) > item.quantity
+  ).length
+
+  const lowStockCount = products.filter(
+    (p) => p.isActive && p.stockQuantity > 0 && p.stockQuantity <= p.alertThreshold
+  ).length
+
+  const outOfStockCount = products.filter(
+    (p) => p.isActive && p.stockQuantity === 0
   ).length
 
   if (loadingProducts) {
@@ -56,6 +65,28 @@ export function CashRegisterPage() {
     <div className="space-y-4">
       {error && (
         <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
+      )}
+
+      {/* ✅ Bandeau alertes stock */}
+      {(lowStockCount > 0 || outOfStockCount > 0) && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          {lowStockCount > 0 && (
+            <div className="flex items-center gap-1.5 rounded-md bg-orange-50 px-3 py-1.5 text-orange-700">
+              <AlertTriangle className="h-4 w-4" />
+              <span>
+                {lowStockCount} produit{lowStockCount > 1 ? 's' : ''} en stock bas
+              </span>
+            </div>
+          )}
+          {outOfStockCount > 0 && (
+            <div className="flex items-center gap-1.5 rounded-md bg-red-50 px-3 py-1.5 text-red-700">
+              <AlertTriangle className="h-4 w-4" />
+              <span>
+                {outOfStockCount} produit{outOfStockCount > 1 ? 's' : ''} en rupture
+              </span>
+            </div>
+          )}
+        </div>
       )}
 
       {/*

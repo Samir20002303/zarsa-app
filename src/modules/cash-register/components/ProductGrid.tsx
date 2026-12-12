@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Search, Package, X, Grid3x3, List } from 'lucide-react'
+import { Search, Package, X, Grid3x3, List, AlertTriangle  } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Pagination } from '@/shared/components/Pagination'
@@ -41,7 +41,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
     return products
-      .filter((p) => p.isActive && p.stockQuantity > 0)
+      .filter((p) => p.isActive)
       .filter((p) => {
         const matchSearch =
           !q ||
@@ -75,6 +75,12 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
       return
     }
     setUnitDialog(product)
+  }
+
+  function getStockAlert(product: Product): 'none' | 'low' | 'out' {
+    if (product.stockQuantity === 0) return 'out'
+    if (product.stockQuantity <= product.alertThreshold) return 'low'
+    return 'none'
   }
 
   return (
@@ -167,7 +173,12 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                 <button
                   key={p.id}
                   onClick={() => handleProductClick(p)}
-                  className="flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all hover:border-blue-500 hover:shadow-md active:scale-95"
+                  disabled={p.stockQuantity === 0}
+                  className={`flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all ${
+                    p.stockQuantity === 0
+                      ? 'cursor-not-allowed opacity-50'
+                      : 'hover:border-blue-500 hover:shadow-md active:scale-95'
+                  }`}
                 >
                   {p.imageBase64 ? (
                     <img
@@ -189,6 +200,19 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                   <p className="text-xs text-slate-500">
                     Stock: {formatStock(p.stockQuantity, p.unit)}
                   </p>
+                  {/* ✅ Badge alerte stock */}
+                  {getStockAlert(p) === 'low' && (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
+                      <AlertTriangle className="h-3 w-3" />
+                      Stock bas
+                    </span>
+                  )}
+                  {getStockAlert(p) === 'out' && (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                      <AlertTriangle className="h-3 w-3" />
+                      Rupture
+                    </span>
+                  )}
                   {p.saleUnits.length > 1 && (
                     <span className="mt-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
                       {p.saleUnits.length} formats
@@ -207,7 +231,12 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                 <button
                   key={p.id}
                   onClick={() => handleProductClick(p)}
-                  className="flex w-full items-center gap-3 rounded-md border border-slate-200 bg-white p-2 text-left transition-all hover:border-blue-500 hover:shadow-sm active:scale-[0.99]"
+                  disabled={p.stockQuantity === 0}
+                  className={`flex w-full items-center gap-3 rounded-md border border-slate-200 bg-white p-2 text-left transition-all ${
+                    p.stockQuantity === 0
+                      ? 'cursor-not-allowed opacity-50'
+                      : 'hover:border-blue-500 hover:shadow-sm active:scale-[0.99]'
+                  }`}
                 >
                   {p.imageBase64 ? (
                     <img
@@ -232,6 +261,19 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                     <p className="text-xs text-slate-500">
                       {p.sku ?? 'Sans SKU'} · Stock: {p.stockQuantity} {p.unit}
                     </p>
+                    {/* ✅ Badge alerte stock */}
+                    {getStockAlert(p) === 'low' && (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
+                        <AlertTriangle className="h-3 w-3" />
+                        Stock bas
+                      </span>
+                    )}
+                    {getStockAlert(p) === 'out' && (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                        <AlertTriangle className="h-3 w-3" />
+                        Rupture
+                      </span>
+                    )}
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-bold text-blue-600">
