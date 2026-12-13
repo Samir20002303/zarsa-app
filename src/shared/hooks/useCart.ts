@@ -24,7 +24,12 @@ export function useCart() {
           const newQuantityInBaseUnit = newQuantityToGive * saleUnit.factor
           if (newQuantityInBaseUnit > product.stockQuantity) return prev
 
-          const newSubtotal = calculatePrice(newQuantity, product)
+          const newSubtotal = calculatePrice(
+            newQuantity,
+            saleUnit.price,          // ← prix de l'unité choisie
+            product.lotSize,
+            product.lotPrice
+          )
 
           return prev.map((i) =>
             i.productId === product.id && i.unitSold === saleUnit.name
@@ -44,7 +49,12 @@ export function useCart() {
         const quantityInBaseUnit = quantityToGive * saleUnit.factor
         if (quantityInBaseUnit > product.stockQuantity) return prev
 
-        const subtotal = calculatePrice(quantity, product)
+        const subtotal = calculatePrice(
+          quantity,
+          saleUnit.price,          // ← prix de l'unité choisie
+          product.lotSize,
+          product.lotPrice
+        )
 
         return [
           ...prev,

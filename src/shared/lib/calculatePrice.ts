@@ -21,18 +21,18 @@ export function calculatePriceFromFields(
  * Calcule le prix total d'une quantité de produit, en appliquant
  * automatiquement le prix dégressif si configuré.
  *
- * Exemple : 7 bonbons avec prix unitaire 25 FC et lot de 3 pour 50 FC
- *   → 7 ÷ 3 = 2 lots = 2 × 50 = 100 FC
- *   → reste 1 bonbon = 1 × 25 = 25 FC
- *   → total = 125 FC
+ * @param quantity  Quantité vendue
+ * @param unitPrice Prix de l'unité de vente choisie (pas product.sellingPrice !)
+ * @param lotSize   Taille du lot (optionnel)
+ * @param lotPrice  Prix du lot (optionnel)
  */
-export function calculatePrice(quantity: number, product: Product): number {
-  return calculatePriceFromFields(
-    quantity,
-    product.sellingPrice,
-    product.lotSize,
-    product.lotPrice
-  )
+export function calculatePrice(
+  quantity: number,
+  unitPrice: number,
+  lotSize?: number,
+  lotPrice?: number
+): number {
+  return calculatePriceFromFields(quantity, unitPrice, lotSize, lotPrice)
 }
 
 /**
