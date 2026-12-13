@@ -88,3 +88,71 @@ export function getQuantityToGiveFromFields(
   }
   return maxQty
 }
+
+/**
+ * Calcule la quantité à vendre pour un montant donné, en appliquant le bonus.
+ * Retourne :
+ * - quantity : quantité avec bonus (ex: 9)
+ * - baseQuantity : quantité sans bonus (ex: 8)
+ * - total : montant réellement utilisé
+ * - details : description lisible
+ * - remainder : reste non utilisé
+ * - bonus : nombre d'unités offertes
+ */
+export function calculateQuantityFromAmount(
+  amount: number,
+  unitPrice: number,
+  lotSize?: number,
+  lotPrice?: number
+): {
+  quantity: number
+  baseQuantity: number
+  total: number
+  details: string
+  remainder: number
+  bonus: number
+} {
+  // Pas de lot → division simple
+  if (!lotSize || !lotPrice || lotSize <= 1) {
+    const quantity = Math.floor(amount / unitPrice)
+    const total = quantity * unitPrice
+    return {
+      quantity,
+      baseQuantity: quantity,
+      total,
+      details: `${quantity} × ${unitPrice.toLocaleString('fr-FR')} FC`,
+      remainder: amount - total,
+      bonus: 0,
+    }
+  }
+
+  // Avec lot → maximiser les lots, compléter avec des unités
+  const lots = Math.floor(amount / lotPrice)
+  const resteApresLots = amount - lots * lotPrice
+  const unites = Math.floor(resteApresLots / unitPrice)
+
+  const baseQuantity = lots * lotSize + unites
+  const total = lots * lotPrice + unites * unitPrice
+
+  // ✅ Appliquer le bonus (comme le panier)
+  const quantityWithBonus = getQuantityToGiveFromFields(
+    baseQuantity,
+    unitPrice,
+    lotSize,
+    lotPrice
+  )
+  const bonus = quantityWithBonus - baseQuantity
+
+  const parts: string[] = []
+  if (lots > 0) parts.push(`${lots} × ${lotSize}`)
+  if (unites > 0) parts.push(`${unites}`)
+
+  return {
+    quantity: quantityWithBonus,
+    baseQuantity,
+    total,
+    details: parts.join(' + ') || '0',
+    remainder: amount - total,
+    bonus,
+  }
+}

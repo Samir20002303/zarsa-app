@@ -9,6 +9,8 @@ import type { Product, Category, SaleUnit } from '@/shared/types'
 import { formatStock } from '@/shared/lib/formatStock'
 import { getQuantityStep, getQuantityMin } from '@/shared/lib/unitUtils'
 
+import { calculateQuantityFromAmount } from '@/shared/lib/calculatePrice'
+
 type ViewMode = 'grid' | 'list'
 const VIEW_MODE_KEY = 'pos-product-view'
 
@@ -70,7 +72,8 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   }, [search, filterCategory, resetPage])
 
   function handleProductClick(product: Product) {
-    if (product.saleUnits.length === 1) {
+    const hasLot = product.lotSize && product.lotPrice && product.lotSize > 1
+    if (product.saleUnits.length === 1 && !hasLot) {
       onAddProductWithUnit(product, product.saleUnits[0], 1)
       return
     }
@@ -321,14 +324,29 @@ interface UnitChoiceDialogProps {
   onSelect: (saleUnit: SaleUnit, quantity: number) => void
   onClose: () => void
 }
-
 function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [mode, setMode] = useState<'quantity' | 'amount'>('quantity')
   const [quantity, setQuantity] = useState(1)
+  const [amount, setAmount] = useState(0)
 
   const selectedUnit = product.saleUnits[selectedIndex]
-  const quantityInBaseUnit = quantity * selectedUnit.factor
-  const canAdd = quantityInBaseUnit <= product.stockQuantity
+  const unitPrice = selectedUnit.price
+  const lotSize = product.lotSize
+  const lotPrice = product.lotPrice
+
+  // ✅ Calcul depuis le montant
+  const amountResult = calculateQuantityFromAmount(amount, unitPrice, lotSize, lotPrice)
+  // Quantité effective (selon le mode)
+  const effectiveQuantity = mode === 'quantity' ? quantity : amountResult.quantity
+  const quantityInBaseUnit = effectiveQuantity * selectedUnit.factor
+  const canAdd = quantityInBaseUnit <= product.stockQuantity && effectiveQuantity > 0
+
+  // Total (selon le mode)
+  const totalPrice =
+    mode === 'quantity'
+      ? calculateQuantityFromAmount(quantity * unitPrice, unitPrice, lotSize, lotPrice).total
+      : amountResult.total
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -371,32 +389,97 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
             </label>
           ))}
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Quantité</label>
-            <Input
-              type="number"
-              min={getQuantityMin(product.unit)}
-              step={getQuantityStep(product.unit)}
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              className="mt-1"
-            />
-            {selectedUnit.factor > 1 && (
-              <p className="mt-1 text-xs text-slate-500">
-                = {quantityInBaseUnit} {product.unit}
-              </p>
-            )}
-            {!canAdd && (
-              <p className="mt-1 text-xs text-red-600">
-                Stock insuffisant ({product.stockQuantity} {product.unit} disponible)
-              </p>
-            )}
+          {/* ✅ Toggle Quantité / Montant */}
+          <div className="flex rounded-md border border-slate-300 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setMode('quantity')}
+              className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                mode === 'quantity'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Par quantité
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('amount')}
+              className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                mode === 'amount'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Par montant (FC)
+            </button>
           </div>
+
+          {mode === 'quantity' ? (
+            <div>
+              <label className="block text-sm font-medium text-slate-700">Quantité</label>
+              <Input
+                type="number"
+                min={getQuantityMin(product.unit)}
+                step={getQuantityStep(product.unit)}
+                value={quantity}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+                className="mt-1"
+              />
+              {selectedUnit.factor > 1 && (
+                <p className="mt-1 text-xs text-slate-500">
+                  = {quantityInBaseUnit} {product.unit}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div>
+              <label className="block text-sm font-medium text-slate-700">
+                Montant du client (FC)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                step="1"
+                value={amount}
+                onChange={(e) => setAmount(Number(e.target.value))}
+                className="mt-1"
+                autoFocus
+                placeholder="Ex: 250"
+              />
+              {amount > 0 && amountResult.quantity > 0 && (
+                <div className="mt-2 rounded-md bg-green-50 p-2 text-sm text-green-700">
+                  → {amountResult.quantity} {selectedUnit.name}
+                  {amountResult.bonus > 0 && (
+                    <span className="ml-1 font-medium text-green-600">
+                      (+{amountResult.bonus} offert{amountResult.bonus > 1 ? 's' : ''})
+                    </span>
+                  )}
+                  {amountResult.remainder > 0 && (
+                    <span className="ml-1 text-xs">
+                      (reste {amountResult.remainder.toLocaleString('fr-FR')} FC)
+                    </span>
+                  )}
+                </div>
+              )}
+              {amount > 0 && amountResult.quantity === 0 && (
+                <p className="mt-2 text-sm text-red-600">
+                  Montant insuffisant (min {unitPrice.toLocaleString('fr-FR')} FC)
+                </p>
+              )}
+            </div>
+          )}
+
+          {!canAdd && effectiveQuantity > 0 && (
+            <p className="text-xs text-red-600">
+              Stock insuffisant ({product.stockQuantity} {product.unit} disponible)
+            </p>
+          )}
 
           <div className="flex justify-between border-t border-slate-200 pt-3">
             <span className="text-sm text-slate-600">Total</span>
             <span className="text-lg font-bold text-slate-900">
-              {(quantity * selectedUnit.price).toLocaleString('fr-FR')} FC
+              {totalPrice.toLocaleString('fr-FR')} FC
             </span>
           </div>
         </div>
@@ -406,8 +489,11 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
             Annuler
           </Button>
           <Button
-            onClick={() => onSelect(selectedUnit, quantity)}
-            disabled={!canAdd || quantity <= 0}
+            onClick={() => {
+              const baseQuantity = mode === 'amount' ? amountResult.baseQuantity : quantity
+              onSelect(selectedUnit, baseQuantity)
+            }}
+            disabled={!canAdd || effectiveQuantity <= 0}
           >
             Ajouter au panier
           </Button>
