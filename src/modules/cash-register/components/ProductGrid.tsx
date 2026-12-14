@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Search, Package, X, Grid3x3, List, AlertTriangle  } from 'lucide-react'
+import { Search, Package, X, Grid3x3, List, AlertTriangle } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Pagination } from '@/shared/components/Pagination'
@@ -7,9 +7,8 @@ import { usePagination } from '@/shared/hooks/usePagination'
 import type { Product, Category, SaleUnit } from '@/shared/types'
 
 import { formatStock } from '@/shared/lib/formatStock'
-import { getQuantityStep, getQuantityMin } from '@/shared/lib/unitUtils'
-
-import { calculateQuantityFromAmount } from '@/shared/lib/calculatePrice'
+import { getQuantityMin } from '@/shared/lib/unitUtils'
+import { calculatePriceFromFields, calculateQuantityFromAmount } from '@/shared/lib/calculatePrice'
 
 type ViewMode = 'grid' | 'list'
 const VIEW_MODE_KEY = 'pos-product-view'
@@ -25,7 +24,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   const [filterCategory, setFilterCategory] = useState('')
   const [unitDialog, setUnitDialog] = useState<Product | null>(null)
 
-  // ✅ Mode d'affichage (grille / liste), persisté dans localStorage
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (typeof localStorage === 'undefined') return 'grid'
     const saved = localStorage.getItem(VIEW_MODE_KEY)
@@ -37,8 +35,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
       localStorage.setItem(VIEW_MODE_KEY, viewMode)
     }
   }, [viewMode])
-
-  
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -55,28 +51,30 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
       })
   }, [products, search, filterCategory])
 
-  // ✅ Pagination : 12 produits par page
   const {
-    currentPage,
-    setPage,
-    resetPage,
-    pageSize,
-    totalPages,
-    totalItems,
+    currentPage, setPage, resetPage, pageSize, totalPages, totalItems,
     paginatedItems: paginatedProducts,
-  } = usePagination(filtered, 10)
+  } = usePagination(filtered, 20)
 
-  // Reset la page quand la recherche ou le filtre change
   useEffect(() => {
     resetPage()
   }, [search, filterCategory, resetPage])
 
   function handleProductClick(product: Product) {
+    // ✅ Détection intelligente : est-ce un produit au poids ?
+    const isWeight = product.saleType === 'weight' || ['kg', 'l'].includes(product.unit)
     const hasLot = product.lotSize && product.lotPrice && product.lotSize > 1
-    if (product.saleUnits.length === 1 && !hasLot) {
+    
+    // Ajout direct au panier UNIQUEMENT si :
+    // - 1 seule unité de vente
+    // - Pas de lot dégressif
+    // - PAS au poids (car au poids il faut demander combien de kg !)
+    if (product.saleUnits.length === 1 && !hasLot && !isWeight) {
       onAddProductWithUnit(product, product.saleUnits[0], 1)
       return
     }
+    
+    // Sinon, on ouvre le dialogue intelligent
     setUnitDialog(product)
   }
 
@@ -88,9 +86,8 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
 
   return (
     <div className="flex h-full flex-col space-y-3">
-      {/* Filtres (fixes, ne scrollent pas) */}
+      {/* Filtres */}
       <div className="shrink-0 space-y-2">
-
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -102,43 +99,26 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
               className="w-full rounded-md border border-slate-300 py-2 pl-10 pr-3 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
-
- {/* ✅ Toggle Grille / Liste */}
           <div className="flex rounded-md border border-slate-300 bg-white">
             <button
               onClick={() => setViewMode('grid')}
-              className={`px-2 py-1 transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-50'
-              } rounded-l-md`}
-              title="Vue grille"
+              className={`px-2 py-1 transition-colors ${viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'} rounded-l-md`}
             >
               <Grid3x3 className="h-4 w-4" />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`px-2 py-1 transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-50'
-              } rounded-r-md`}
-              title="Vue liste"
+              className={`px-2 py-1 transition-colors ${viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'} rounded-r-md`}
             >
               <List className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-
         <div className="flex flex-wrap gap-1">
           <button
             onClick={() => setFilterCategory('')}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              !filterCategory
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-            }`}
+            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${!filterCategory ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
           >
             Toutes
           </button>
@@ -146,11 +126,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
             <button
               key={cat.id}
               onClick={() => setFilterCategory(cat.id)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                filterCategory === cat.id
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-              }`}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${filterCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
             >
               {cat.name}
             </button>
@@ -158,7 +134,7 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
         </div>
       </div>
 
-      {/* Grille scrollable */}
+      {/* Grille de produits */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="flex h-full items-center justify-center text-slate-400">
@@ -169,7 +145,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {/* ✅ paginatedProducts au lieu de filtered */}
             {paginatedProducts.map((p) => {
               const baseUnit = p.saleUnits.find((u) => u.factor === 1)
               return (
@@ -177,43 +152,29 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                   key={p.id}
                   onClick={() => handleProductClick(p)}
                   disabled={p.stockQuantity === 0}
-                  className={`flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all ${
-                    p.stockQuantity === 0
-                      ? 'cursor-not-allowed opacity-50'
-                      : 'hover:border-blue-500 hover:shadow-md active:scale-95'
-                  }`}
+                  className={`flex flex-col items-center rounded-lg border border-slate-200 bg-white p-2 text-center transition-all ${p.stockQuantity === 0 ? 'cursor-not-allowed opacity-50' : 'hover:border-blue-500 hover:shadow-md active:scale-95'}`}
                 >
                   {p.imageBase64 ? (
-                    <img
-                      src={p.imageBase64}
-                      alt={p.name}
-                      className="h-16 w-16 rounded object-cover"
-                    />
+                    <img src={p.imageBase64} alt={p.name} className="h-16 w-16 rounded object-cover" />
                   ) : (
                     <div className="flex h-16 w-16 items-center justify-center rounded bg-slate-100">
                       <Package className="h-6 w-6 text-slate-400" />
                     </div>
                   )}
-                  <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-900">
-                    {p.name}
-                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-900">{p.name}</p>
                   <p className="text-sm font-bold text-blue-600">
                     {(baseUnit?.price ?? p.sellingPrice).toLocaleString('fr-FR')} FC
                   </p>
-                  <p className="text-xs text-slate-500">
-                    Stock: {formatStock(p.stockQuantity, p.unit)}
-                  </p>
-                  {/* ✅ Badge alerte stock */}
+                  <p className="text-xs text-slate-500">Stock: {formatStock(p.stockQuantity, p.unit)}</p>
+                  
                   {getStockAlert(p) === 'low' && (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
-                      <AlertTriangle className="h-3 w-3" />
-                      Stock bas
+                      <AlertTriangle className="h-3 w-3" /> Stock bas
                     </span>
                   )}
                   {getStockAlert(p) === 'out' && (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                      <AlertTriangle className="h-3 w-3" />
-                      Rupture
+                      <AlertTriangle className="h-3 w-3" /> Rupture
                     </span>
                   )}
                   {p.saleUnits.length > 1 && (
@@ -226,7 +187,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
             })}
           </div>
         ) : (
-          /* ✅ Vue liste (lignes compactes) */
           <div className="space-y-1">
             {paginatedProducts.map((p) => {
               const baseUnit = p.saleUnits.find((u) => u.factor === 1)
@@ -235,18 +195,10 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                   key={p.id}
                   onClick={() => handleProductClick(p)}
                   disabled={p.stockQuantity === 0}
-                  className={`flex w-full items-center gap-3 rounded-md border border-slate-200 bg-white p-2 text-left transition-all ${
-                    p.stockQuantity === 0
-                      ? 'cursor-not-allowed opacity-50'
-                      : 'hover:border-blue-500 hover:shadow-sm active:scale-[0.99]'
-                  }`}
+                  className={`flex w-full items-center gap-3 rounded-md border border-slate-200 bg-white p-2 text-left transition-all ${p.stockQuantity === 0 ? 'cursor-not-allowed opacity-50' : 'hover:border-blue-500 hover:shadow-sm active:scale-[0.99]'}`}
                 >
                   {p.imageBase64 ? (
-                    <img
-                      src={p.imageBase64}
-                      alt={p.name}
-                      className="h-10 w-10 shrink-0 rounded object-cover"
-                    />
+                    <img src={p.imageBase64} alt={p.name} className="h-10 w-10 shrink-0 rounded object-cover" />
                   ) : (
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-slate-100">
                       <Package className="h-5 w-5 text-slate-400" />
@@ -256,25 +208,18 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
                     <p className="truncate text-sm font-medium text-slate-900">
                       {p.name}
                       {p.saleUnits.length > 1 && (
-                        <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
-                          {p.saleUnits.length} formats
-                        </span>
+                        <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">{p.saleUnits.length} formats</span>
                       )}
                     </p>
-                    <p className="text-xs text-slate-500">
-                      {p.sku ?? 'Sans SKU'} · Stock: {p.stockQuantity} {p.unit}
-                    </p>
-                    {/* ✅ Badge alerte stock */}
+                    <p className="text-xs text-slate-500">{p.sku ?? 'Sans SKU'} · Stock: {p.stockQuantity} {p.unit}</p>
                     {getStockAlert(p) === 'low' && (
                       <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
-                        <AlertTriangle className="h-3 w-3" />
-                        Stock bas
+                        <AlertTriangle className="h-3 w-3" /> Stock bas
                       </span>
                     )}
                     {getStockAlert(p) === 'out' && (
                       <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                        <AlertTriangle className="h-3 w-3" />
-                        Rupture
+                        <AlertTriangle className="h-3 w-3" /> Rupture
                       </span>
                     )}
                   </div>
@@ -290,7 +235,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
         )}
       </div>
 
-      {/* ✅ Pagination fixe en bas */}
       {totalPages > 1 && (
         <div className="shrink-0">
           <Pagination
@@ -303,7 +247,6 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
         </div>
       )}
 
-      {/* Dialogue de choix d'unité */}
       {unitDialog && (
         <UnitChoiceDialog
           product={unitDialog}
@@ -318,35 +261,46 @@ export function ProductGrid({ products, categories, onAddProductWithUnit }: Prod
   )
 }
 
-// ✅ Dialogue de choix d'unité
+// ✅ DIALOGUE INTELLIGENT (s'adapte au produit)
 interface UnitChoiceDialogProps {
   product: Product
   onSelect: (saleUnit: SaleUnit, quantity: number) => void
   onClose: () => void
 }
+
 function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [mode, setMode] = useState<'quantity' | 'amount'>('quantity')
   const [quantity, setQuantity] = useState(1)
   const [amount, setAmount] = useState(0)
 
-  const selectedUnit = product.saleUnits[selectedIndex]
-  const unitPrice = selectedUnit.price
-  const lotSize = product.lotSize
-  const lotPrice = product.lotPrice
+  // ✅ Analyse du type de produit
+  const isWeight = product.saleType === 'weight' || ['kg', 'g', 'l', 'ml'].includes(product.unit)
+  const hasMultipleFormats = product.saleUnits.length > 1
+  const hasLot = product.lotSize && product.lotPrice && product.lotSize > 1
 
-  // ✅ Calcul depuis le montant
-  const amountResult = calculateQuantityFromAmount(amount, unitPrice, lotSize, lotPrice)
+  const activeUnit = isWeight ? product.saleUnits[0] : product.saleUnits[selectedIndex]
+  const unitPrice = activeUnit.price
+
+  // ✅ Calcul du montant en fonction de la saisie (poids ou montant)
+  // On utilise la fonction "calculateQuantityFromAmount" avec le 5ème paramètre `isWeight`
+  const amountResult = calculateQuantityFromAmount(
+    mode === 'quantity' ? quantity * unitPrice : amount,
+    unitPrice,
+    product.lotSize,
+    product.lotPrice,
+    isWeight
+  )
+
   // Quantité effective (selon le mode)
   const effectiveQuantity = mode === 'quantity' ? quantity : amountResult.quantity
-  const quantityInBaseUnit = effectiveQuantity * selectedUnit.factor
+  const quantityInBaseUnit = effectiveQuantity * activeUnit.factor
   const canAdd = quantityInBaseUnit <= product.stockQuantity && effectiveQuantity > 0
 
-  // Total (selon le mode)
-  const totalPrice =
-    mode === 'quantity'
-      ? calculateQuantityFromAmount(quantity * unitPrice, unitPrice, lotSize, lotPrice).total
-      : amountResult.total
+  // ✅ Le total en mode quantité utilise la vraie formule de prix dégressif
+  const totalPrice = mode === 'quantity'
+    ? calculatePriceFromFields(quantity, unitPrice, product.lotSize, product.lotPrice)
+    : amountResult.total
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -359,74 +313,82 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
         </div>
 
         <div className="space-y-3 p-4">
-          <p className="text-sm text-slate-600">Choisissez le format :</p>
+          {/* ✅ 1. GESTION DES FORMATS (ou prix au kg) */}
+          {isWeight ? (
+            <div className="rounded-md bg-blue-50 p-3 text-sm text-blue-800">
+              <span className="font-medium">Prix au {product.unit} : </span>
+              {unitPrice.toLocaleString('fr-FR')} FC
+            </div>
+          ) : hasMultipleFormats ? (
+            <>
+              <p className="text-sm text-slate-600">Choisissez le format :</p>
+              {product.saleUnits.map((unit, index) => (
+                <label
+                  key={index}
+                  className={`flex cursor-pointer items-center justify-between rounded-md border p-3 ${
+                    selectedIndex === index ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="saleUnit"
+                      checked={selectedIndex === index}
+                      onChange={() => setSelectedIndex(index)}
+                      className="h-4 w-4"
+                    />
+                    <div>
+                      <p className="font-medium text-slate-900">{unit.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {unit.factor === 1 ? 'Unité de base' : `= ${unit.factor} ${product.unit}`}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="font-bold text-blue-600">{unit.price.toLocaleString('fr-FR')} FC</p>
+                </label>
+              ))}
+            </>
+          ) : null}
 
-          {product.saleUnits.map((unit, index) => (
-            <label
-              key={index}
-              className={`flex cursor-pointer items-center justify-between rounded-md border p-3 ${
-                selectedIndex === index
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <input
-                  type="radio"
-                  name="saleUnit"
-                  checked={selectedIndex === index}
-                  onChange={() => setSelectedIndex(index)}
-                  className="h-4 w-4"
-                />
-                <div>
-                  <p className="font-medium text-slate-900">{unit.name}</p>
-                  <p className="text-xs text-slate-500">
-                    {unit.factor === 1 ? 'Unité de base' : `= ${unit.factor} ${product.unit}`}
-                  </p>
-                </div>
-              </div>
-              <p className="font-bold text-blue-600">{unit.price.toLocaleString('fr-FR')} FC</p>
-            </label>
-          ))}
+          {/* ✅ 2. TOGGLE QUANTITÉ / MONTANT */}
+          {(hasLot || isWeight || hasMultipleFormats) && (
+            <div className="flex rounded-md border border-slate-300 bg-white p-1 mt-2">
+              <button
+                type="button"
+                onClick={() => setMode('quantity')}
+                className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                  mode === 'quantity' ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Par {isWeight ? 'poids' : 'quantité'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('amount')}
+                className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                  mode === 'amount' ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Par montant (FC)
+              </button>
+            </div>
+          )}
 
-          {/* ✅ Toggle Quantité / Montant */}
-          <div className="flex rounded-md border border-slate-300 bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setMode('quantity')}
-              className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'quantity'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Par quantité
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('amount')}
-              className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'amount'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Par montant (FC)
-            </button>
-          </div>
-
+          {/* ✅ 3. CHAMPS DE SAISIE */}
           {mode === 'quantity' ? (
             <div>
-              <label className="block text-sm font-medium text-slate-700">Quantité</label>
+              <label className="block text-sm font-medium text-slate-700">
+                {isWeight ? `Poids (${product.unit})` : 'Quantité'}
+              </label>
               <Input
                 type="number"
-                min={getQuantityMin(product.unit)}
-                step={getQuantityStep(product.unit)}
+                min={isWeight ? 0.01 : getQuantityMin(product.unit)}
+                step="0.01" // ✅ Toujours 0.01 pour autoriser les décimales partout
                 value={quantity}
                 onChange={(e) => setQuantity(Number(e.target.value))}
                 className="mt-1"
               />
-              {selectedUnit.factor > 1 && (
+              {activeUnit.factor > 1 && (
                 <p className="mt-1 text-xs text-slate-500">
                   = {quantityInBaseUnit} {product.unit}
                 </p>
@@ -445,11 +407,12 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
                 onChange={(e) => setAmount(Number(e.target.value))}
                 className="mt-1"
                 autoFocus
-                placeholder="Ex: 250"
+                placeholder="Ex: 1200"
               />
               {amount > 0 && amountResult.quantity > 0 && (
                 <div className="mt-2 rounded-md bg-green-50 p-2 text-sm text-green-700">
-                  → {amountResult.quantity} {selectedUnit.name}
+                  → {isWeight ? amountResult.quantity.toFixed(2) : amountResult.quantity}{' '}
+                  {isWeight ? product.unit : activeUnit.name}
                   {amountResult.bonus > 0 && (
                     <span className="ml-1 font-medium text-green-600">
                       (+{amountResult.bonus} offert{amountResult.bonus > 1 ? 's' : ''})
@@ -490,8 +453,8 @@ function UnitChoiceDialog({ product, onSelect, onClose }: UnitChoiceDialogProps)
           </Button>
           <Button
             onClick={() => {
-              const baseQuantity = mode === 'amount' ? amountResult.baseQuantity : quantity
-              onSelect(selectedUnit, baseQuantity)
+              const finalQuantity = mode === 'quantity' ? quantity : amountResult.baseQuantity
+              onSelect(activeUnit, finalQuantity)
             }}
             disabled={!canAdd || effectiveQuantity <= 0}
           >

@@ -16,7 +16,7 @@ interface ProductFormProps {
 
 // Détecte si une unité est un poids
 function isWeightUnit(unit: string): boolean {
-  const weightUnits = ['kg', 'g', 'l', 'ml', 'kilogramme', 'gramme', 'litre', 'millilitre']
+  const weightUnits = ['kg', 'l', 'kilogramme', 'litre']
   return weightUnits.includes(unit.toLowerCase())
 }
 
@@ -351,11 +351,8 @@ export function ProductForm({ initialData, categories, onSubmit, onCancel }: Pro
           >
             <option value="piece">Pièce</option>
             <option value="kg">Kilogramme</option>
-            <option value="g">Gramme</option>
             <option value="l">Litre</option>
-            <option value="ml">Millilitre</option>
             <option value="pack">Paquet</option>
-            <option value="box">Boîte</option>
           </select>
         </FormField>
       </div>

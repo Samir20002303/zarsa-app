@@ -99,11 +99,16 @@ export function getQuantityToGiveFromFields(
  * - remainder : reste non utilisé
  * - bonus : nombre d'unités offertes
  */
+/**
+ * Calcule la quantité à vendre pour un montant donné, en appliquant le bonus.
+ * @param isWeight Si true, autorise les quantités décimales (produits au poids)
+ */
 export function calculateQuantityFromAmount(
   amount: number,
   unitPrice: number,
   lotSize?: number,
-  lotPrice?: number
+  lotPrice?: number,
+  isWeight: boolean = false
 ): {
   quantity: number
   baseQuantity: number
@@ -114,13 +119,19 @@ export function calculateQuantityFromAmount(
 } {
   // Pas de lot → division simple
   if (!lotSize || !lotPrice || lotSize <= 1) {
-    const quantity = Math.floor(amount / unitPrice)
-    const total = quantity * unitPrice
+    const rawQuantity = amount / unitPrice
+    const quantity = isWeight ? rawQuantity : Math.floor(rawQuantity)
+    const total = isWeight
+      ? Math.round(rawQuantity * unitPrice)
+      : quantity * unitPrice
+
     return {
       quantity,
       baseQuantity: quantity,
       total,
-      details: `${quantity} × ${unitPrice.toLocaleString('fr-FR')} FC`,
+      details: isWeight
+        ? `${quantity.toFixed(2)} × ${unitPrice.toLocaleString('fr-FR')} FC`
+        : `${quantity} × ${unitPrice.toLocaleString('fr-FR')} FC`,
       remainder: amount - total,
       bonus: 0,
     }
@@ -129,12 +140,14 @@ export function calculateQuantityFromAmount(
   // Avec lot → maximiser les lots, compléter avec des unités
   const lots = Math.floor(amount / lotPrice)
   const resteApresLots = amount - lots * lotPrice
-  const unites = Math.floor(resteApresLots / unitPrice)
+
+  const unites = isWeight
+    ? resteApresLots / unitPrice        // décimales si poids
+    : Math.floor(resteApresLots / unitPrice)
 
   const baseQuantity = lots * lotSize + unites
   const total = lots * lotPrice + unites * unitPrice
 
-  // ✅ Appliquer le bonus (comme le panier)
   const quantityWithBonus = getQuantityToGiveFromFields(
     baseQuantity,
     unitPrice,
@@ -145,14 +158,14 @@ export function calculateQuantityFromAmount(
 
   const parts: string[] = []
   if (lots > 0) parts.push(`${lots} × ${lotSize}`)
-  if (unites > 0) parts.push(`${unites}`)
+  if (unites > 0) parts.push(`${isWeight ? unites.toFixed(2) : unites}`)
 
   return {
     quantity: quantityWithBonus,
     baseQuantity,
-    total,
+    total: Math.round(total),
     details: parts.join(' + ') || '0',
-    remainder: amount - total,
+    remainder: Math.round(amount - total),
     bonus,
   }
 }
