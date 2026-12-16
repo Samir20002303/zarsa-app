@@ -1,12 +1,8 @@
 const WEIGHT_VOLUME_UNITS = [
   'kg',
-  'g',
   'l',
-  'ml',
   'kilogramme',
-  'gramme',
   'litre',
-  'millilitre',
 ]
 
 /**

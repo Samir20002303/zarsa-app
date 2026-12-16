@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '@/core/firebase/config'
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth'
 
 interface AuthContextType {
   user: User | null
@@ -16,6 +17,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  signInWithGoogle: () => Promise<string | null>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -53,8 +55,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(auth)
   }
 
+  async function signInWithGoogle(): Promise<string | null> {
+  const provider = new GoogleAuthProvider()
+  provider.addScope('https://www.googleapis.com/auth/drive.appdata')
+  
+  const result = await signInWithPopup(auth, provider)
+  const credential = GoogleAuthProvider.credentialFromResult(result)
+  const accessToken = credential?.accessToken ?? null
+  
+  if (accessToken) {
+    sessionStorage.setItem('google-drive-token', accessToken)
+  }
+  
+  return accessToken
+}
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, signInWithGoogle }}>
       {children}
     </AuthContext.Provider>
   )

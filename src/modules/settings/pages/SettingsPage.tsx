@@ -13,6 +13,8 @@ import {
 } from '@/core/database/backup'
 import { generateRecoveryCode, hashPin } from '@/core/security/pin'
 import type { Currency } from '@/shared/types'
+import { listBackupsFromDrive, restoreBackupFromDrive, uploadBackupToDrive } from '@/core/services/googleDriveBackup'
+import { useAuth } from '@/shared/contexts/AuthContext'
 
 const CURRENCIES: { value: Currency; label: string }[] = [
   { value: 'EUR', label: 'Euro (€)' },
@@ -103,7 +105,7 @@ function SettingsForm({
   const hasPin = !!settings?.pinCode
   const lastBackupDays = daysSince(settings?.lastBackupAt)
   const needsBackup = lastBackupDays !== null && lastBackupDays >= 7
-
+  const { signInWithGoogle } = useAuth()
   // ===== Sauvegarde =====
   async function handleBackup() {
     try {
@@ -219,6 +221,10 @@ function SettingsForm({
       setError('Erreur : ' + (err as Error).message)
     }
   }
+
+  // function signInWithGoogle() {
+  //   throw new Error('Function not implemented.')
+  // }
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -459,6 +465,68 @@ function SettingsForm({
               onChange={handleRestore}
               className="hidden"
             />
+            {/* Sauvegarde Google Drive */}
+          <div className="mt-4 border-t border-slate-200 pt-4">
+            <h3 className="text-sm font-semibold text-slate-900">Sauvegarde cloud (Google Drive)</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Sauvegardez automatiquement vos données dans votre Google Drive.
+              Elles seront conservées même si votre téléphone tombe en panne.
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    const token = await signInWithGoogle()
+                    if (!token) {
+                      alert('Connexion Google annulée.')
+                      return
+                    }
+                    await uploadBackupToDrive(token)
+                    alert('Sauvegarde envoyée sur Google Drive !')
+                  } catch (err) {
+                    alert('Erreur : ' + (err as Error).message)
+                  }
+                }}
+              >
+                Sauvegarder sur Google Drive
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    const token = await signInWithGoogle()
+                    if (!token) return
+
+                    const backups = await listBackupsFromDrive(token)
+                    if (backups.length === 0) {
+                      alert('Aucune sauvegarde trouvée.')
+                      return
+                    }
+
+                    const choice = prompt(
+                      `Sauvegardes disponibles :\n${backups.map((b, i) => `${i + 1}. ${b.name}`).join('\n')}\n\nEntrez le numéro :`
+                    )
+                    const index = parseInt(choice ?? '0') - 1
+                    if (index >= 0 && index < backups.length) {
+                      if (!confirm('⚠️ Cette action écrasera vos données actuelles. Continuer ?')) return
+                      await restoreBackupFromDrive(backups[index].id, token)
+                      alert('Données restaurées ! Rechargez la page.')
+                      window.location.reload()
+                    }
+                  } catch (err) {
+                    alert('Erreur : ' + (err as Error).message)
+                  }
+                }}
+              >
+                Restaurer depuis Google Drive
+              </Button>
+            </div>
+          </div>
           </div>
 
           {backupStatus && (

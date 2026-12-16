@@ -1,6 +1,7 @@
 import { db } from '@/core/database'
 import { generateId, now } from '@/core/database/helpers'
 import type { CashSession } from '@/shared/types'
+import { uploadBackupToDrive } from './googleDriveBackup'
 
 interface CashSessionSummary {
   refunds: number
@@ -101,6 +102,7 @@ export async function getSessionSummary(session: CashSession): Promise<CashSessi
 /**
  * Clôture une session de caisse.
  * Enregistre le montant réellement compté et calcule l'écart.
+ * Déclenche une sauvegarde Google Drive si un token est présent.
  */
 export async function closeCashSession(
   sessionId: string,
@@ -111,34 +113,55 @@ export async function closeCashSession(
     throw new Error('Le montant compté ne peut pas être négatif.')
   }
 
-  return db.transaction('rw', db.cashSessions, db.sales, db.expenses, db.cashMovements, async () => {
-    const session = await db.cashSessions.get(sessionId)
-    if (!session) {
-      throw new Error('Session introuvable.')
+  // ✅ Transaction atomique
+  const closed = await db.transaction(
+    'rw',
+    db.cashSessions,
+    db.sales,
+    db.expenses,
+    db.cashMovements,
+    async () => {
+      const session = await db.cashSessions.get(sessionId)
+      if (!session) {
+        throw new Error('Session introuvable.')
+      }
+      if (session.closedAt) {
+        throw new Error('Cette session est déjà clôturée.')
+      }
+
+      const summary = await getSessionSummary(session)
+      const discrepancy = actualAmount - summary.theoreticalAmount
+
+      const closed: CashSession = {
+        ...session,
+        theoreticalAmount: summary.theoreticalAmount,
+        actualAmount,
+        discrepancy,
+        cashSales: summary.cashSales,
+        cashExpenses: summary.cashExpenses,
+        refunds: summary.refunds,
+        closedAt: now(),
+        notes: notes
+          ? session.notes
+            ? session.notes + '\n' + notes
+            : notes
+          : session.notes,
+      }
+
+      await db.cashSessions.put(closed)
+      return closed
     }
-    if (session.closedAt) {
-      throw new Error('Cette session est déjà clôturée.')
-    }
+  )
 
-    const summary = await getSessionSummary(session)
-    const discrepancy = actualAmount - summary.theoreticalAmount
+  // ✅ Sauvegarde automatique APRÈS la clôture (hors transaction)
+  const token = sessionStorage.getItem('google-drive-token')
+  if (token !== null) {
+    uploadBackupToDrive(token).catch((err) => {
+      console.error('Sauvegarde Drive échouée:', err)
+    })
+  }
 
-    const closed: CashSession = {
-      ...session,
-      theoreticalAmount: summary.theoreticalAmount,
-      actualAmount,
-      discrepancy,
-      cashSales: summary.cashSales,
-      cashExpenses: summary.cashExpenses,
-      refunds: summary.refunds,
-      closedAt: now(),
-
-      notes: notes ? (session.notes ? session.notes + '\n' + notes : notes) : session.notes,
-    }
-
-    await db.cashSessions.put(closed)
-    return closed
-  })
+  return closed
 }
 
 /**

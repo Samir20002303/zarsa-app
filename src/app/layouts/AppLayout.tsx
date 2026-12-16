@@ -1,7 +1,10 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { uploadBackupToDrive } from '@/core/services/googleDriveBackup'
+
+
 
 export function AppLayout() {
   // ✅ Ouvert par défaut sur desktop, fermé par défaut sur mobile
@@ -9,6 +12,17 @@ export function AppLayout() {
     if (typeof window === 'undefined') return false
     return window.matchMedia('(min-width: 1024px)').matches
   })
+
+  useEffect(() => {
+  const interval = setInterval(() => {
+    const token = sessionStorage.getItem('google-drive-token')
+    if (token && navigator.onLine) {
+      uploadBackupToDrive(token).catch(console.error)
+    }
+  }, 2 * 60 * 60 * 1000) // 2 heures
+
+  return () => clearInterval(interval)
+}, [])
 
   return (
     <div className="flex min-h-screen bg-slate-100">
