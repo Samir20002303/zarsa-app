@@ -21,7 +21,7 @@ export function SalesChart({ data, title }: SalesChartProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="text-base">💰{title}</CardTitle>
       </CardHeader>
       <CardContent>
         {isEmpty ? (

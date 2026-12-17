@@ -8,6 +8,7 @@ export interface ChartDataPoint {
   label: string
   revenue: number
   salesCount: number
+  quantity: number
 }
 
 export interface DashboardStats {
@@ -22,12 +23,14 @@ export interface DashboardStats {
   periodLabel: string
 }
 
+
 const PERIOD_LABELS: Record<DashboardPeriod, string> = {
   today: "Aujourd'hui",
   '7days': '7 derniers jours',
   '30days': '30 derniers jours',
   all: 'Tout le temps',
 }
+
 
 /**
  * Construit les données du graphique selon la période.
@@ -42,8 +45,10 @@ function buildChartData(
 ): { chartData: ChartDataPoint[]; chartTitle: string } {
   if (period === 'today') {
     const hourlyMap = new Map<number, { revenue: number; count: number }>()
+    const hourlyQuantity = new Map<number, number>()
     for (let h = 0; h < 24; h++) {
       hourlyMap.set(h, { revenue: 0, count: 0 })
+      hourlyQuantity.set(h, 0)
     }
     for (const s of filteredSales) {
       if (s.isCredit) continue
@@ -51,6 +56,11 @@ function buildChartData(
       const entry = hourlyMap.get(hour)!
       entry.revenue += s.total
       entry.count += 1
+      hourlyQuantity.set(
+        hour,
+        (hourlyQuantity.get(hour) ?? 0) +
+          s.items.reduce((sum, i) => sum + i.quantityInBaseUnit, 0)
+      )
     }
     return {
       chartTitle: "Ventes par heure (aujourd'hui)",
@@ -58,6 +68,7 @@ function buildChartData(
         label: `${hour.toString().padStart(2, '0')}h`,
         revenue,
         salesCount: count,
+        quantity: hourlyQuantity.get(hour) ?? 0,
       })),
     }
   }
@@ -65,12 +76,14 @@ function buildChartData(
   if (period === '7days' || period === '30days') {
     const daysCount = period === '7days' ? 7 : 30
     const dayMap = new Map<string, { revenue: number; count: number }>()
+    const dayQuantity = new Map<string, number>()
     const today = new Date()
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = new Date(today)
       d.setDate(d.getDate() - i)
       const dateStr = d.toISOString().slice(0, 10)
       dayMap.set(dateStr, { revenue: 0, count: 0 })
+      dayQuantity.set(dateStr, 0)
     }
     for (const s of filteredSales) {
       if (s.isCredit) continue
@@ -79,6 +92,11 @@ function buildChartData(
       if (entry) {
         entry.revenue += s.total
         entry.count += 1
+        dayQuantity.set(
+          dateStr,
+          (dayQuantity.get(dateStr) ?? 0) +
+            s.items.reduce((sum, i) => sum + i.quantityInBaseUnit, 0)
+        )
       }
     }
     return {
@@ -90,12 +108,14 @@ function buildChartData(
         }),
         revenue,
         salesCount: count,
+        quantity: dayQuantity.get(date) ?? 0,
       })),
     }
   }
 
   // period === 'all' → ventes par mois
   const monthMap = new Map<string, { revenue: number; count: number }>()
+  const monthQuantity = new Map<string, number>()
   for (const s of filteredSales) {
     if (s.isCredit) continue
     const monthStr = s.createdAt.slice(0, 7)
@@ -103,6 +123,11 @@ function buildChartData(
     entry.revenue += s.total
     entry.count += 1
     monthMap.set(monthStr, entry)
+    monthQuantity.set(
+      monthStr,
+      (monthQuantity.get(monthStr) ?? 0) +
+        s.items.reduce((sum, i) => sum + i.quantityInBaseUnit, 0)
+    )
   }
   return {
     chartTitle: 'Ventes par mois',
@@ -115,6 +140,7 @@ function buildChartData(
         }),
         revenue,
         salesCount: count,
+        quantity: monthQuantity.get(month) ?? 0,
       })),
   }
 }

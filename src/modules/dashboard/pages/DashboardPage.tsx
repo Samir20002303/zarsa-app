@@ -4,6 +4,7 @@ import { StatCards } from '../components/StatCards'
 import { TopProducts } from '../components/TopProducts'
 import { StockAlerts } from '../components/StockAlerts'
 import { SalesChart } from '../components/SalesChart'
+import { QuantityChart } from '../components/QuantityChart'
 
 const PERIODS: { value: DashboardPeriod; label: string }[] = [
   { value: 'today', label: "Aujourd'hui" },
@@ -57,7 +58,14 @@ export function DashboardPage() {
         <StockAlerts alerts={stats.stockAlerts} />
       </div>
 
-      <SalesChart data={stats.chartData} title={stats.chartTitle} />
+      <SalesChart
+        data={stats.chartData}
+        title={`Chiffre d'affaires (FC) — ${stats.periodLabel}`}
+      />
+      <QuantityChart
+        data={stats.chartData}
+        title={`Quantités vendues (unités) — ${stats.periodLabel}`}
+      />
     </div>
   )
 }
